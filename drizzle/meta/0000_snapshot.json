@@ -1,0 +1,1555 @@
+{
+  "id": "0aed8526-1f7f-4c1b-b50e-720f02707c09",
+  "prevId": "00000000-0000-0000-0000-000000000000",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.abonos_separado": {
+      "name": "abonos_separado",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "always",
+            "name": "abonos_separado_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "separado_id": {
+          "name": "separado_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sesion_caja_id": {
+          "name": "sesion_caja_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "numero_abono": {
+          "name": "numero_abono",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "monto": {
+          "name": "monto",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "metodo_pago": {
+          "name": "metodo_pago",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "saldo_restante": {
+          "name": "saldo_restante",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fecha": {
+          "name": "fecha",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "abonos_separado_separado_numero_idx": {
+          "name": "abonos_separado_separado_numero_idx",
+          "columns": [
+            {
+              "expression": "separado_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "numero_abono",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "abonos_separado_sesion_caja_id_idx": {
+          "name": "abonos_separado_sesion_caja_id_idx",
+          "columns": [
+            {
+              "expression": "sesion_caja_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "abonos_separado_fecha_idx": {
+          "name": "abonos_separado_fecha_idx",
+          "columns": [
+            {
+              "expression": "fecha",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "abonos_separado_separado_id_separados_id_fk": {
+          "name": "abonos_separado_separado_id_separados_id_fk",
+          "tableFrom": "abonos_separado",
+          "tableTo": "separados",
+          "columnsFrom": [
+            "separado_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "abonos_separado_sesion_caja_id_sesiones_caja_id_fk": {
+          "name": "abonos_separado_sesion_caja_id_sesiones_caja_id_fk",
+          "tableFrom": "abonos_separado",
+          "tableTo": "sesiones_caja",
+          "columnsFrom": [
+            "sesion_caja_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "abonos_separado_numero_valido": {
+          "name": "abonos_separado_numero_valido",
+          "value": "\"abonos_separado\".\"numero_abono\" BETWEEN 1 AND 3"
+        },
+        "abonos_separado_monto_positivo": {
+          "name": "abonos_separado_monto_positivo",
+          "value": "\"abonos_separado\".\"monto\" > 0"
+        },
+        "abonos_separado_metodo_pago_valido": {
+          "name": "abonos_separado_metodo_pago_valido",
+          "value": "\"abonos_separado\".\"metodo_pago\" IN ('EFECTIVO', 'TARJETA', 'NEQUI', 'DAVIPLATA', 'TRANSFERENCIA')"
+        },
+        "abonos_separado_saldo_restante_no_negativo": {
+          "name": "abonos_separado_saldo_restante_no_negativo",
+          "value": "\"abonos_separado\".\"saldo_restante\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.categorias_producto": {
+      "name": "categorias_producto",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "always",
+            "name": "categorias_producto_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "nombre": {
+          "name": "nombre",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "categorias_producto_nombre_unique": {
+          "name": "categorias_producto_nombre_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "nombre"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.clientes": {
+      "name": "clientes",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "always",
+            "name": "clientes_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "cedula": {
+          "name": "cedula",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "nombre": {
+          "name": "nombre",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "telefono": {
+          "name": "telefono",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "correo": {
+          "name": "correo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "direccion": {
+          "name": "direccion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "clientes_cedula_unique": {
+          "name": "clientes_cedula_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "cedula"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.detalle_separados": {
+      "name": "detalle_separados",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "always",
+            "name": "detalle_separados_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "separado_id": {
+          "name": "separado_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "producto_id": {
+          "name": "producto_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cantidad": {
+          "name": "cantidad",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "precio_unitario": {
+          "name": "precio_unitario",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "costo_unitario": {
+          "name": "costo_unitario",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "subtotal": {
+          "name": "subtotal",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "detalle_separados_separado_id_idx": {
+          "name": "detalle_separados_separado_id_idx",
+          "columns": [
+            {
+              "expression": "separado_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "detalle_separados_producto_id_idx": {
+          "name": "detalle_separados_producto_id_idx",
+          "columns": [
+            {
+              "expression": "producto_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "detalle_separados_separado_id_separados_id_fk": {
+          "name": "detalle_separados_separado_id_separados_id_fk",
+          "tableFrom": "detalle_separados",
+          "tableTo": "separados",
+          "columnsFrom": [
+            "separado_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "detalle_separados_producto_id_productos_id_fk": {
+          "name": "detalle_separados_producto_id_productos_id_fk",
+          "tableFrom": "detalle_separados",
+          "tableTo": "productos",
+          "columnsFrom": [
+            "producto_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "detalle_separados_cantidad_positiva": {
+          "name": "detalle_separados_cantidad_positiva",
+          "value": "\"detalle_separados\".\"cantidad\" > 0"
+        },
+        "detalle_separados_precio_unitario_no_negativo": {
+          "name": "detalle_separados_precio_unitario_no_negativo",
+          "value": "\"detalle_separados\".\"precio_unitario\" >= 0"
+        },
+        "detalle_separados_costo_unitario_no_negativo": {
+          "name": "detalle_separados_costo_unitario_no_negativo",
+          "value": "\"detalle_separados\".\"costo_unitario\" >= 0"
+        },
+        "detalle_separados_subtotal_no_negativo": {
+          "name": "detalle_separados_subtotal_no_negativo",
+          "value": "\"detalle_separados\".\"subtotal\" >= 0"
+        },
+        "detalle_separados_subtotal_coherente": {
+          "name": "detalle_separados_subtotal_coherente",
+          "value": "\"detalle_separados\".\"subtotal\" = \"detalle_separados\".\"cantidad\" * \"detalle_separados\".\"precio_unitario\""
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.detalle_ventas": {
+      "name": "detalle_ventas",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "always",
+            "name": "detalle_ventas_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "venta_id": {
+          "name": "venta_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "producto_id": {
+          "name": "producto_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cantidad": {
+          "name": "cantidad",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "precio_unitario": {
+          "name": "precio_unitario",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "costo_unitario": {
+          "name": "costo_unitario",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "subtotal": {
+          "name": "subtotal",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "detalle_ventas_venta_id_idx": {
+          "name": "detalle_ventas_venta_id_idx",
+          "columns": [
+            {
+              "expression": "venta_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "detalle_ventas_producto_id_idx": {
+          "name": "detalle_ventas_producto_id_idx",
+          "columns": [
+            {
+              "expression": "producto_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "detalle_ventas_venta_id_ventas_id_fk": {
+          "name": "detalle_ventas_venta_id_ventas_id_fk",
+          "tableFrom": "detalle_ventas",
+          "tableTo": "ventas",
+          "columnsFrom": [
+            "venta_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "detalle_ventas_producto_id_productos_id_fk": {
+          "name": "detalle_ventas_producto_id_productos_id_fk",
+          "tableFrom": "detalle_ventas",
+          "tableTo": "productos",
+          "columnsFrom": [
+            "producto_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "detalle_ventas_cantidad_positiva": {
+          "name": "detalle_ventas_cantidad_positiva",
+          "value": "\"detalle_ventas\".\"cantidad\" > 0"
+        },
+        "detalle_ventas_precio_unitario_no_negativo": {
+          "name": "detalle_ventas_precio_unitario_no_negativo",
+          "value": "\"detalle_ventas\".\"precio_unitario\" >= 0"
+        },
+        "detalle_ventas_costo_unitario_no_negativo": {
+          "name": "detalle_ventas_costo_unitario_no_negativo",
+          "value": "\"detalle_ventas\".\"costo_unitario\" >= 0"
+        },
+        "detalle_ventas_subtotal_no_negativo": {
+          "name": "detalle_ventas_subtotal_no_negativo",
+          "value": "\"detalle_ventas\".\"subtotal\" >= 0"
+        },
+        "detalle_ventas_subtotal_coherente": {
+          "name": "detalle_ventas_subtotal_coherente",
+          "value": "\"detalle_ventas\".\"subtotal\" = \"detalle_ventas\".\"cantidad\" * \"detalle_ventas\".\"precio_unitario\""
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.gastos": {
+      "name": "gastos",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "always",
+            "name": "gastos_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "sesion_caja_id": {
+          "name": "sesion_caja_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "concepto": {
+          "name": "concepto",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "categoria": {
+          "name": "categoria",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "monto": {
+          "name": "monto",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "metodo_pago": {
+          "name": "metodo_pago",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "notas": {
+          "name": "notas",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fecha": {
+          "name": "fecha",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "gastos_sesion_caja_id_idx": {
+          "name": "gastos_sesion_caja_id_idx",
+          "columns": [
+            {
+              "expression": "sesion_caja_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "gastos_fecha_idx": {
+          "name": "gastos_fecha_idx",
+          "columns": [
+            {
+              "expression": "fecha",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "gastos_categoria_idx": {
+          "name": "gastos_categoria_idx",
+          "columns": [
+            {
+              "expression": "categoria",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "gastos_sesion_caja_id_sesiones_caja_id_fk": {
+          "name": "gastos_sesion_caja_id_sesiones_caja_id_fk",
+          "tableFrom": "gastos",
+          "tableTo": "sesiones_caja",
+          "columnsFrom": [
+            "sesion_caja_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "gastos_categoria_valida": {
+          "name": "gastos_categoria_valida",
+          "value": "\"gastos\".\"categoria\" IN ('Arriendo', 'Administración', 'Servicios', 'Cámara de comercio', 'Insumos de aseo', 'Empaques', 'Nómina', 'Devoluciones')"
+        },
+        "gastos_monto_positivo": {
+          "name": "gastos_monto_positivo",
+          "value": "\"gastos\".\"monto\" > 0"
+        },
+        "gastos_metodo_pago_valido": {
+          "name": "gastos_metodo_pago_valido",
+          "value": "\"gastos\".\"metodo_pago\" IN ('EFECTIVO', 'TARJETA', 'NEQUI', 'DAVIPLATA', 'TRANSFERENCIA')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.productos": {
+      "name": "productos",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "always",
+            "name": "productos_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "codigo": {
+          "name": "codigo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nombre": {
+          "name": "nombre",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "foto_url": {
+          "name": "foto_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "categoria_id": {
+          "name": "categoria_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "proveedor_id": {
+          "name": "proveedor_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "costo": {
+          "name": "costo",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "precio_venta": {
+          "name": "precio_venta",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "stock": {
+          "name": "stock",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "stock_minimo": {
+          "name": "stock_minimo",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "activo": {
+          "name": "activo",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        }
+      },
+      "indexes": {
+        "productos_categoria_id_idx": {
+          "name": "productos_categoria_id_idx",
+          "columns": [
+            {
+              "expression": "categoria_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "productos_proveedor_id_idx": {
+          "name": "productos_proveedor_id_idx",
+          "columns": [
+            {
+              "expression": "proveedor_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "productos_categoria_id_categorias_producto_id_fk": {
+          "name": "productos_categoria_id_categorias_producto_id_fk",
+          "tableFrom": "productos",
+          "tableTo": "categorias_producto",
+          "columnsFrom": [
+            "categoria_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "productos_proveedor_id_proveedores_id_fk": {
+          "name": "productos_proveedor_id_proveedores_id_fk",
+          "tableFrom": "productos",
+          "tableTo": "proveedores",
+          "columnsFrom": [
+            "proveedor_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "productos_codigo_unique": {
+          "name": "productos_codigo_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "codigo"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "productos_costo_no_negativo": {
+          "name": "productos_costo_no_negativo",
+          "value": "\"productos\".\"costo\" >= 0"
+        },
+        "productos_precio_venta_no_negativo": {
+          "name": "productos_precio_venta_no_negativo",
+          "value": "\"productos\".\"precio_venta\" >= 0"
+        },
+        "productos_stock_no_negativo": {
+          "name": "productos_stock_no_negativo",
+          "value": "\"productos\".\"stock\" >= 0"
+        },
+        "productos_stock_minimo_no_negativo": {
+          "name": "productos_stock_minimo_no_negativo",
+          "value": "\"productos\".\"stock_minimo\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.proveedores": {
+      "name": "proveedores",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "always",
+            "name": "proveedores_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "nombre": {
+          "name": "nombre",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "telefono": {
+          "name": "telefono",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "correo": {
+          "name": "correo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "direccion": {
+          "name": "direccion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "activo": {
+          "name": "activo",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.separados": {
+      "name": "separados",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "always",
+            "name": "separados_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "numero_documento": {
+          "name": "numero_documento",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'SEP-' || regexp_replace(to_char(nextval('separados_numero_seq'), 'FM000000000000000000'), '^0+(?=\\d{4})', '')"
+        },
+        "cliente_id": {
+          "name": "cliente_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "subtotal": {
+          "name": "subtotal",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "descuento": {
+          "name": "descuento",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "total": {
+          "name": "total",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "saldo_pendiente": {
+          "name": "saldo_pendiente",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "estado": {
+          "name": "estado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'PENDIENTE'"
+        },
+        "fecha_creacion": {
+          "name": "fecha_creacion",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "fecha_vencimiento": {
+          "name": "fecha_vencimiento",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "separados_cliente_id_idx": {
+          "name": "separados_cliente_id_idx",
+          "columns": [
+            {
+              "expression": "cliente_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "separados_estado_vencimiento_idx": {
+          "name": "separados_estado_vencimiento_idx",
+          "columns": [
+            {
+              "expression": "estado",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "fecha_vencimiento",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "separados_fecha_creacion_idx": {
+          "name": "separados_fecha_creacion_idx",
+          "columns": [
+            {
+              "expression": "fecha_creacion",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "separados_cliente_id_clientes_id_fk": {
+          "name": "separados_cliente_id_clientes_id_fk",
+          "tableFrom": "separados",
+          "tableTo": "clientes",
+          "columnsFrom": [
+            "cliente_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "separados_numero_documento_unique": {
+          "name": "separados_numero_documento_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "numero_documento"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "separados_subtotal_no_negativo": {
+          "name": "separados_subtotal_no_negativo",
+          "value": "\"separados\".\"subtotal\" >= 0"
+        },
+        "separados_descuento_no_negativo": {
+          "name": "separados_descuento_no_negativo",
+          "value": "\"separados\".\"descuento\" >= 0"
+        },
+        "separados_total_no_negativo": {
+          "name": "separados_total_no_negativo",
+          "value": "\"separados\".\"total\" >= 0"
+        },
+        "separados_saldo_pendiente_no_negativo": {
+          "name": "separados_saldo_pendiente_no_negativo",
+          "value": "\"separados\".\"saldo_pendiente\" >= 0"
+        },
+        "separados_descuento_no_excede_subtotal": {
+          "name": "separados_descuento_no_excede_subtotal",
+          "value": "\"separados\".\"descuento\" <= \"separados\".\"subtotal\""
+        },
+        "separados_total_coherente": {
+          "name": "separados_total_coherente",
+          "value": "\"separados\".\"total\" = \"separados\".\"subtotal\" - \"separados\".\"descuento\""
+        },
+        "separados_saldo_no_excede_total": {
+          "name": "separados_saldo_no_excede_total",
+          "value": "\"separados\".\"saldo_pendiente\" <= \"separados\".\"total\""
+        },
+        "separados_estado_valido": {
+          "name": "separados_estado_valido",
+          "value": "\"separados\".\"estado\" IN ('PENDIENTE', 'PAGADO', 'VENCIDO', 'ANULADO')"
+        },
+        "separados_pagado_sin_saldo": {
+          "name": "separados_pagado_sin_saldo",
+          "value": "\"separados\".\"estado\" <> 'PAGADO' OR \"separados\".\"saldo_pendiente\" = 0"
+        },
+        "separados_vencimiento_posterior": {
+          "name": "separados_vencimiento_posterior",
+          "value": "\"separados\".\"fecha_vencimiento\" > \"separados\".\"fecha_creacion\""
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.sesiones_caja": {
+      "name": "sesiones_caja",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "always",
+            "name": "sesiones_caja_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "fecha_apertura": {
+          "name": "fecha_apertura",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "fecha_cierre": {
+          "name": "fecha_cierre",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "estado": {
+          "name": "estado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'ABIERTA'"
+        },
+        "base_efectivo": {
+          "name": "base_efectivo",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "base_digital": {
+          "name": "base_digital",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "real_efectivo_cierre": {
+          "name": "real_efectivo_cierre",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "real_digital_cierre": {
+          "name": "real_digital_cierre",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "sesiones_caja_una_abierta_idx": {
+          "name": "sesiones_caja_una_abierta_idx",
+          "columns": [
+            {
+              "expression": "estado",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"sesiones_caja\".\"estado\" = 'ABIERTA'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "sesiones_caja_estado_idx": {
+          "name": "sesiones_caja_estado_idx",
+          "columns": [
+            {
+              "expression": "estado",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "sesiones_caja_fecha_apertura_idx": {
+          "name": "sesiones_caja_fecha_apertura_idx",
+          "columns": [
+            {
+              "expression": "fecha_apertura",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "sesiones_caja_estado_valido": {
+          "name": "sesiones_caja_estado_valido",
+          "value": "\"sesiones_caja\".\"estado\" IN ('ABIERTA', 'CERRADA')"
+        },
+        "sesiones_caja_cierre_coherente": {
+          "name": "sesiones_caja_cierre_coherente",
+          "value": "(\"sesiones_caja\".\"estado\" = 'ABIERTA' AND \"sesiones_caja\".\"fecha_cierre\" IS NULL) OR (\"sesiones_caja\".\"estado\" = 'CERRADA' AND \"sesiones_caja\".\"fecha_cierre\" IS NOT NULL)"
+        },
+        "sesiones_caja_fechas_coherentes": {
+          "name": "sesiones_caja_fechas_coherentes",
+          "value": "\"sesiones_caja\".\"fecha_cierre\" IS NULL OR \"sesiones_caja\".\"fecha_cierre\" >= \"sesiones_caja\".\"fecha_apertura\""
+        },
+        "sesiones_caja_base_efectivo_no_negativa": {
+          "name": "sesiones_caja_base_efectivo_no_negativa",
+          "value": "\"sesiones_caja\".\"base_efectivo\" >= 0"
+        },
+        "sesiones_caja_base_digital_no_negativa": {
+          "name": "sesiones_caja_base_digital_no_negativa",
+          "value": "\"sesiones_caja\".\"base_digital\" >= 0"
+        },
+        "sesiones_caja_real_efectivo_no_negativo": {
+          "name": "sesiones_caja_real_efectivo_no_negativo",
+          "value": "\"sesiones_caja\".\"real_efectivo_cierre\" IS NULL OR \"sesiones_caja\".\"real_efectivo_cierre\" >= 0"
+        },
+        "sesiones_caja_real_digital_no_negativo": {
+          "name": "sesiones_caja_real_digital_no_negativo",
+          "value": "\"sesiones_caja\".\"real_digital_cierre\" IS NULL OR \"sesiones_caja\".\"real_digital_cierre\" >= 0"
+        },
+        "sesiones_caja_reales_solo_al_cerrar": {
+          "name": "sesiones_caja_reales_solo_al_cerrar",
+          "value": "(\"sesiones_caja\".\"estado\" = 'CERRADA' OR (\"sesiones_caja\".\"real_efectivo_cierre\" IS NULL AND \"sesiones_caja\".\"real_digital_cierre\" IS NULL))"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.ventas": {
+      "name": "ventas",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "always",
+            "name": "ventas_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "numero_documento": {
+          "name": "numero_documento",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'V-' || regexp_replace(to_char(nextval('ventas_numero_seq'), 'FM000000000000000000'), '^0+(?=\\d{4})', '')"
+        },
+        "sesion_caja_id": {
+          "name": "sesion_caja_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cliente_id": {
+          "name": "cliente_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "subtotal": {
+          "name": "subtotal",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "descuento": {
+          "name": "descuento",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "total": {
+          "name": "total",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "metodo_pago": {
+          "name": "metodo_pago",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fecha": {
+          "name": "fecha",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "ventas_sesion_caja_id_idx": {
+          "name": "ventas_sesion_caja_id_idx",
+          "columns": [
+            {
+              "expression": "sesion_caja_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "ventas_cliente_id_idx": {
+          "name": "ventas_cliente_id_idx",
+          "columns": [
+            {
+              "expression": "cliente_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "ventas_fecha_idx": {
+          "name": "ventas_fecha_idx",
+          "columns": [
+            {
+              "expression": "fecha",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "ventas_sesion_caja_id_sesiones_caja_id_fk": {
+          "name": "ventas_sesion_caja_id_sesiones_caja_id_fk",
+          "tableFrom": "ventas",
+          "tableTo": "sesiones_caja",
+          "columnsFrom": [
+            "sesion_caja_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "ventas_cliente_id_clientes_id_fk": {
+          "name": "ventas_cliente_id_clientes_id_fk",
+          "tableFrom": "ventas",
+          "tableTo": "clientes",
+          "columnsFrom": [
+            "cliente_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "ventas_numero_documento_unique": {
+          "name": "ventas_numero_documento_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "numero_documento"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "ventas_subtotal_no_negativo": {
+          "name": "ventas_subtotal_no_negativo",
+          "value": "\"ventas\".\"subtotal\" >= 0"
+        },
+        "ventas_descuento_no_negativo": {
+          "name": "ventas_descuento_no_negativo",
+          "value": "\"ventas\".\"descuento\" >= 0"
+        },
+        "ventas_total_no_negativo": {
+          "name": "ventas_total_no_negativo",
+          "value": "\"ventas\".\"total\" >= 0"
+        },
+        "ventas_descuento_no_excede_subtotal": {
+          "name": "ventas_descuento_no_excede_subtotal",
+          "value": "\"ventas\".\"descuento\" <= \"ventas\".\"subtotal\""
+        },
+        "ventas_total_coherente": {
+          "name": "ventas_total_coherente",
+          "value": "\"ventas\".\"total\" = \"ventas\".\"subtotal\" - \"ventas\".\"descuento\""
+        },
+        "ventas_metodo_pago_valido": {
+          "name": "ventas_metodo_pago_valido",
+          "value": "\"ventas\".\"metodo_pago\" IN ('EFECTIVO', 'TARJETA', 'NEQUI', 'DAVIPLATA', 'TRANSFERENCIA')"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {},
+  "sequences": {
+    "public.separados_numero_seq": {
+      "name": "separados_numero_seq",
+      "schema": "public",
+      "increment": "1",
+      "startWith": "1",
+      "minValue": "1",
+      "maxValue": "9223372036854775807",
+      "cache": "1",
+      "cycle": false
+    },
+    "public.ventas_numero_seq": {
+      "name": "ventas_numero_seq",
+      "schema": "public",
+      "increment": "1",
+      "startWith": "1",
+      "minValue": "1",
+      "maxValue": "9223372036854775807",
+      "cache": "1",
+      "cycle": false
+    }
+  },
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

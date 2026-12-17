@@ -14,6 +14,7 @@ Memoria del proyecto entre sesiones. Máximo ~50 líneas: resume o elimina lo qu
 - Modo oscuro azul noche (tokens semánticos en `globals.css` + `.dark` en `<html>`), toggle en pie del sidebar y barra superior móvil; persiste en `localStorage`, sigue el sistema si no hay preferencia y usa `next/script` beforeInteractive para evitar parpadeo.
 - Responsive: sidebar oculta en móvil, barra superior sticky con menú en `<dialog>` nativo (Escape/backdrop/enlace cierran), navegación compartida en `navegacion.tsx`. Probado con Chrome headless vía CDP (33 asserts, capturas en temp).
 - Nueva venta (UI): ruta `/nueva-venta` con catálogo, búsqueda y filtros por categoría vía `GET /api/productos`, carrito client-side, autocompletado de cliente por cédula vía `GET /api/clientes`, validaciones y aviso de caja cerrada. **Cobrar queda deshabilitado** hasta implementar Caja y el Server Action de venta.
+- Consulta de precios: ruta `/consulta-precios` de solo lectura (reutiliza `GET /api/productos?q=`), búsqueda por nombre o código, producto destacado + tabla de coincidencias; responsive y modo oscuro. Sin lector de códigos de barras: si el `codigo` del producto es un código de barras, la búsqueda por texto lo encuentra.
 
 ## Decisiones (y por qué)
 - **Arquitectura local-first con Docker:** La app correrá en el PC del negocio y debe iniciar automáticamente al encender el equipo; PostgreSQL y `public/uploads` usarán volúmenes persistentes para no perder datos ni fotos.

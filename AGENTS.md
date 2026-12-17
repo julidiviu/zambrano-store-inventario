@@ -37,7 +37,15 @@ Sistema punto de venta (POS) y gestión de inventario, caja, gastos y separados 
 - **Arqueo de caja sin conteo de billetes:** No existe contador de denominaciones; la caja separa únicamente **Efectivo** (`EFECTIVO`) y **Digital** (`TARJETA`, `NEQUI`, `DAVIPLATA`, `TRANSFERENCIA`).
 - **Categorías de gastos fijas:** No llevan tabla propia; se controlan por diccionario/enum en código y restricción en BD con exactamente estas 8 opciones: `Arriendo`, `Administración`, `Servicios`, `Cámara de comercio`, `Insumos de aseo`, `Empaques`, `Nómina`, `Devoluciones`.
 - **Estado dinámico del inventario:** No guardar `Activo`, `Bajo mínimo` o `Agotado` como columna fija en `productos`. Calcularlo siempre según `stock` y `stock_minimo` (`stock === 0` -> Agotado; `stock <= stock_minimo` -> Bajo mínimo; resto -> Activo).
-- **Clientes:** En BD, `nombre`, `telefono`, `correo` y `direccion` son nullable (cadenas vacías se normalizan a `NULL`) y `cedula` es `TEXT NULL UNIQUE` (usada para buscar y autocompletar clientes). En **Nueva venta** ningún dato del cliente es obligatorio: si todo está vacío, `venta.cliente_id = NULL`; si ingresan datos (con o sin cédula), se crea o actualiza el cliente y se vincula a la venta. En **Separados** son obligatorios `cedula`, `nombre`, `telefono` y `direccion` (`correo` opcional); si la cédula ya existe, se actualizan los datos faltantes y se vincula al separado.
+- **Clientes:** En BD, `nombre`, `telefono`, `correo` y `direccion` son nullable (cadenas vacías se normalizan a `NULL`) y `cedula` es `TEXT NULL UNIQUE` (usada para buscar y autocompletar clientes). En **Nueva venta** los datos del cliente (cédula, nombre, teléfono) son opcionales: si los tres están vacíos, `venta.cliente_id = NULL`; si se ingresa cédula, nombre y teléfono son obligatorios (no se permiten nombre/teléfono sin cédula), se busca por cédula, se crea o actualiza el cliente (conservando correo y dirección existentes) y se vincula a la venta. En **Separados** son obligatorios `cedula`, `nombre`, `telefono` y `direccion` (`correo` opcional); si la cédula ya existe, se actualizan los datos faltantes y se vincula al separado.
+
+## Reglas permanentes de UI
+- Todo módulo debe funcionar y verse bien en **modo claro y oscuro** y ser **responsive** (móvil y escritorio).
+- Marca fija en la navegación: ícono + `Inventario` y debajo `Zambrano Store` (nunca "Punto de venta").
+- La barra lateral **no** muestra usuario, administrador ni roles; el sistema no maneja usuarios.
+- Los mocks del usuario son la referencia visual; adaptarlos a los tokens semánticos de `src/app/globals.css` y componentes reutilizables, sin colores sueltos.
+- Navegación compartida entre sidebar y menú móvil en `src/components/layout/navegacion.tsx`; los módulos aún no implementados se muestran deshabilitados.
+- Sin columna de género en `productos`: no mostrar etiquetas Hombre/Mujer en tarjetas salvo que se agregue al esquema (previo acuerdo).
 - **Consulta de precios:** Es una vista de solo lectura (`SELECT`), nunca realiza escrituras.
 - **Reglas estrictas de Separados:**
   1. Requieren caja abierta y un cliente con `cedula`, `nombre`, `telefono` y `direccion` obligatorios (`correo` opcional).

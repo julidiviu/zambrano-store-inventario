@@ -87,24 +87,24 @@ export function GraficaVentas({
             return (
               <div
                 key={`${punto.etiqueta}-${punto.detalle}`}
-                className="flex min-w-[30px] flex-1 flex-col items-center justify-end gap-1.5"
+                className="flex min-w-[20px] flex-1 flex-col items-center justify-end gap-1.5 sm:min-w-[30px]"
                 title={`${punto.detalle}: ${formatearCOP(punto.valor)}`}
                 aria-hidden="true"
               >
-                <span className="h-4 text-[11px] font-medium tabular-nums text-tinta-suave">
+                <span className="h-4 whitespace-nowrap text-[10px] font-medium tabular-nums text-tinta-suave sm:text-[11px]">
                   {punto.valor > 0 ? formatearCompacto(punto.valor) : ''}
                 </span>
                 <div className="flex h-44 w-full items-end justify-center">
                   {punto.valor > 0 ? (
                     <div
-                      className={`w-6 rounded-t-md sm:w-8 ${
+                      className={`w-4 rounded-t-md sm:w-8 ${
                         esMaximo ? 'bg-acento' : 'bg-marca'
                       }`}
                       style={{ height: `${Math.max(porcentaje, 4)}%` }}
                     />
                   ) : null}
                 </div>
-                <span className="whitespace-nowrap text-[11px] text-tinta-suave">
+                <span className="whitespace-nowrap text-[10px] text-tinta-suave sm:text-[11px]">
                   {punto.etiqueta}
                 </span>
               </div>

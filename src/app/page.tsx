@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import Link from 'next/link';
 import { connection } from 'next/server';
 import { Badge } from '@/components/ui/Badge';
 import { Card, EncabezadoPanel } from '@/components/ui/Card';
@@ -73,13 +74,15 @@ export default async function InicioPage() {
     <div>
       <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-[28px] font-semibold tracking-tight text-tinta">Inicio</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-tinta sm:text-[28px]">
+            Inicio
+          </h1>
           <p className="mt-1 text-sm text-tinta-suave">
             Resumen operativo · {formatearFechaLargaBogota(ahora)}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-2.5">
           {caja.abierta ? (
             <span className="inline-flex items-center gap-2 rounded-xl border border-marca/15 bg-marca-suave px-3 py-2 text-xs font-medium text-marca">
               <span className="h-1.5 w-1.5 rounded-full bg-marca" />
@@ -103,14 +106,12 @@ export default async function InicioPage() {
             </Icono>
             Actualizar
           </button>
-          <button
-            type="button"
-            disabled
-            title="Disponible próximamente"
-            className="inline-flex cursor-not-allowed items-center gap-2 rounded-xl bg-marca px-3.5 py-2 text-sm font-medium text-white opacity-60"
+          <Link
+            href="/nueva-venta"
+            className="inline-flex items-center gap-2 rounded-xl bg-marca-solida px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-marca-oscura"
           >
             + Nueva venta
-          </button>
+          </Link>
         </div>
       </header>
 
@@ -118,7 +119,7 @@ export default async function InicioPage() {
         <div className="grid gap-5 lg:grid-cols-[1fr_1.8fr]">
           <Card className="flex flex-col justify-between">
             <h2 className="text-[15px] font-semibold text-tinta">Ventas de hoy</h2>
-            <p className="mt-4 text-4xl font-semibold tracking-tight tabular-nums text-tinta">
+            <p className="mt-4 text-3xl font-semibold tracking-tight tabular-nums text-tinta sm:text-4xl">
               {formatearCOP(ventasHoy.total)}
             </p>
             <p className="mt-4 text-xs text-tinta-suave">
@@ -214,9 +215,9 @@ export default async function InicioPage() {
                   return (
                     <li
                       key={producto.id}
-                      className="flex items-center justify-between gap-3 py-3 first:pt-1 last:pb-0"
+                      className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-1 last:pb-0"
                     >
-                      <div className="flex min-w-0 items-center gap-3">
+                      <div className="flex min-w-[150px] flex-1 items-center gap-3">
                         {producto.fotoUrl ? (
                           // eslint-disable-next-line @next/next/no-img-element -- fotos locales en public/uploads sin optimización remota
                           <img
@@ -273,9 +274,9 @@ export default async function InicioPage() {
                 {separadosPorVencer.map((separado) => (
                   <li
                     key={separado.id}
-                    className="flex items-center justify-between gap-3 py-3 first:pt-1 last:pb-0"
+                    className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-1 last:pb-0"
                   >
-                    <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex min-w-[150px] flex-1 items-center gap-3">
                       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-marca-suave text-xs font-semibold text-marca">
                         {iniciales(separado.cliente)}
                       </span>

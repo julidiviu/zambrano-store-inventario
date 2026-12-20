@@ -13,9 +13,9 @@ import {
   formatearHoraBogota,
   iniciales,
 } from '@/lib/formato';
+import { obtenerResumenCaja } from '@/lib/caja';
 import {
   obtenerProductosVendidos30Dias,
-  obtenerResumenCaja,
   obtenerResumenVentasHoy,
   obtenerSeparadosPorVencer,
   obtenerStockBajo,
@@ -134,14 +134,12 @@ export default async function InicioPage() {
           <Card>
             <div className="flex items-start justify-between gap-3">
               <h2 className="text-[15px] font-semibold text-tinta">Estado de caja</h2>
-              <button
-                type="button"
-                disabled
-                title="Disponible próximamente"
-                className="cursor-not-allowed text-xs font-medium text-tinta-suave underline decoration-borde underline-offset-4"
+              <Link
+                href="/caja"
+                className="text-xs font-medium text-marca underline decoration-marca/30 underline-offset-4 transition-colors hover:decoration-marca"
               >
                 Ver caja
-              </button>
+              </Link>
             </div>
 
             {caja.abierta ? (

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-type VarianteBadge = 'neutro' | 'exito' | 'alerta' | 'peligro' | 'marca';
+type VarianteBadge = 'neutro' | 'exito' | 'alerta' | 'peligro' | 'marca' | 'digital';
 
 const CLASES: Record<VarianteBadge, string> = {
   neutro: 'bg-fondo text-tinta-suave',
@@ -8,6 +8,7 @@ const CLASES: Record<VarianteBadge, string> = {
   alerta: 'bg-alerta-suave text-alerta',
   peligro: 'bg-peligro-suave text-peligro',
   marca: 'bg-marca text-white',
+  digital: 'bg-digital-suave text-digital',
 };
 
 export function Badge({

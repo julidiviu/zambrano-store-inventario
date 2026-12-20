@@ -42,15 +42,49 @@ export function formatearHoraBogota(fecha: Date) {
     .replace(/[\u00a0\u202f]/g, ' ');
 }
 
-export function formatearDiaMesBogota(fecha: Date) {
+export function formatearDiaMesBogota(fecha: Date, incluirAnio = false) {
   const partes = new Intl.DateTimeFormat('es-CO', {
     timeZone: 'America/Bogota',
     day: 'numeric',
     month: 'short',
+    ...(incluirAnio ? { year: 'numeric' } : {}),
   }).formatToParts(fecha);
   const dia = partes.find((p) => p.type === 'day')?.value ?? '';
   const mes = (partes.find((p) => p.type === 'month')?.value ?? '').replace('.', '');
-  return `${dia} ${mes}`;
+  const anio = partes.find((p) => p.type === 'year')?.value ?? '';
+  return incluirAnio ? `${dia} ${mes} ${anio}` : `${dia} ${mes}`;
+}
+
+export function claveDiaBogota(fecha: Date) {
+  const partes = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Bogota',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(fecha);
+  const valor = (tipo: Intl.DateTimeFormatPartTypes) =>
+    partes.find((p) => p.type === tipo)?.value ?? '';
+  return `${valor('year')}-${valor('month')}-${valor('day')}`;
+}
+
+export function sumarDiasClave(clave: string, dias: number) {
+  const [anio, mes, dia] = clave.split('-').map(Number);
+  const fecha = new Date(Date.UTC(anio, mes - 1, dia + dias));
+  const y = String(fecha.getUTCFullYear()).padStart(4, '0');
+  const m = String(fecha.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(fecha.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function esFechaValida(texto: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(texto)) return false;
+  const [anio, mes, dia] = texto.split('-').map(Number);
+  const fecha = new Date(Date.UTC(anio, mes - 1, dia));
+  return (
+    fecha.getUTCFullYear() === anio &&
+    fecha.getUTCMonth() === mes - 1 &&
+    fecha.getUTCDate() === dia
+  );
 }
 
 export function etiquetaDiaSemana(diaIso: string) {

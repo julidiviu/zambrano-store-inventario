@@ -1,0 +1,2 @@
+ALTER TABLE "gastos" DROP CONSTRAINT "gastos_categoria_valida";--> statement-breakpoint
+ALTER TABLE "gastos" ADD CONSTRAINT "gastos_categoria_valida" CHECK ("gastos"."categoria" IN ('Arriendo', 'Administración', 'Servicios', 'Cámara de comercio', 'Insumos de aseo', 'Empaques', 'Nómina', 'Devoluciones', 'Otros'));

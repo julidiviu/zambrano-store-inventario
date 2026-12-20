@@ -28,6 +28,7 @@ export const CATEGORIAS_GASTO = [
   'Empaques',
   'Nómina',
   'Devoluciones',
+  'Otros',
 ] as const;
 
 export const ESTADOS_SESION_CAJA = ['ABIERTA', 'CERRADA'] as const;
@@ -154,7 +155,7 @@ export const gastos = pgTable(
   (t) => [
     check(
       'gastos_categoria_valida',
-      sql`${t.categoria} IN ('Arriendo', 'Administración', 'Servicios', 'Cámara de comercio', 'Insumos de aseo', 'Empaques', 'Nómina', 'Devoluciones')`,
+      sql`${t.categoria} IN ('Arriendo', 'Administración', 'Servicios', 'Cámara de comercio', 'Insumos de aseo', 'Empaques', 'Nómina', 'Devoluciones', 'Otros')`,
     ),
     check('gastos_monto_positivo', sql`${t.monto} > 0`),
     check(

@@ -1,6 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useEffect, useRef, useState, useTransition } from 'react';
+import { registrarVenta } from '@/app/nueva-venta/actions';
 import type { CategoriaProducto, ProductoCatalogo } from '@/lib/productos';
 import { formatearCOP } from '@/lib/formato';
 import { METODOS_PAGO_UI, type MetodoPago } from '@/lib/pagos';
@@ -40,6 +42,14 @@ export function NuevaVenta({ categorias, productosIniciales, cajaAbierta }: Prop
   const [clienteEncontrado, setClienteEncontrado] = useState<boolean | null>(null);
   const [descuento, setDescuento] = useState('0');
   const [metodoPago, setMetodoPago] = useState<MetodoPago>('EFECTIVO');
+  const [errorVenta, setErrorVenta] = useState<string | null>(null);
+  const [ventaRegistrada, setVentaRegistrada] = useState<{
+    numeroDocumento: string;
+    total: number;
+  } | null>(null);
+  const [cobrando, startTransition] = useTransition();
+  const cobrandoRef = useRef(false);
+  const dialogoConfirmacionRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     if (primeraCargaProductos.current) {
@@ -124,6 +134,8 @@ export function NuevaVenta({ categorias, productosIniciales, cajaAbierta }: Prop
 
   function agregarProducto(producto: ProductoCatalogo) {
     if (!cajaAbierta || producto.stock === 0) return;
+    setVentaRegistrada(null);
+    setErrorVenta(null);
     setItems((previos) => {
       const existente = previos.find((item) => item.producto.id === producto.id);
       if (existente) {
@@ -139,6 +151,7 @@ export function NuevaVenta({ categorias, productosIniciales, cajaAbierta }: Prop
   }
 
   function cambiarCantidad(id: number, delta: number) {
+    setErrorVenta(null);
     setItems((previos) =>
       previos.flatMap((item) => {
         if (item.producto.id !== id) return [item];
@@ -172,6 +185,7 @@ export function NuevaVenta({ categorias, productosIniciales, cajaAbierta }: Prop
     setBuscandoCliente(false);
     setDescuento('0');
     setMetodoPago('EFECTIVO');
+    setErrorVenta(null);
   }
 
   const subtotal = items.reduce(
@@ -182,6 +196,9 @@ export function NuevaVenta({ categorias, productosIniciales, cajaAbierta }: Prop
   const descuentoExcede = descuentoNumero > subtotal;
   const descuentoValido = !descuentoExcede && descuentoNumero >= 0;
   const total = subtotal - (descuentoExcede ? 0 : descuentoNumero);
+  const metodoPagoEtiqueta =
+    METODOS_PAGO_UI.find((metodo) => metodo.valor === metodoPago)?.etiqueta ??
+    metodoPago;
 
   const cedulaLimpia = cedula.trim();
   const sinCliente = !cedulaLimpia && !nombre.trim() && !telefono.trim();
@@ -193,25 +210,72 @@ export function NuevaVenta({ categorias, productosIniciales, cajaAbierta }: Prop
   const camposClienteHabilitados =
     cajaAbierta && Boolean(cedulaLimpia) && !buscandoCliente;
 
-  // shortcut: el cobro real se conecta cuando exista el módulo Caja y el Server Action de venta
-  const cobroDisponible = false;
   const puedeCobrar =
-    cobroDisponible &&
-    cajaAbierta &&
-    items.length > 0 &&
-    clienteValido &&
-    descuentoValido;
+    cajaAbierta && items.length > 0 && clienteValido && descuentoValido;
   const motivoCobro = !cajaAbierta
     ? 'Abre la caja para poder cobrar.'
-    : !cobroDisponible
-      ? 'El cobro se habilitará cuando implementemos Caja.'
-      : items.length === 0
-        ? 'Agrega productos al carrito.'
-        : !clienteValido
-          ? 'Completa cédula, nombre y teléfono del cliente.'
-          : !descuentoValido
-            ? 'El descuento no puede superar el subtotal.'
-            : undefined;
+    : items.length === 0
+      ? 'Agrega productos al carrito.'
+      : !clienteValido
+        ? 'Completa cédula, nombre y teléfono del cliente.'
+        : !descuentoValido
+          ? 'El descuento no puede superar el subtotal.'
+          : undefined;
+
+  function abrirConfirmacion() {
+    if (!puedeCobrar || cobrandoRef.current) return;
+
+    setErrorVenta(null);
+    setVentaRegistrada(null);
+    dialogoConfirmacionRef.current?.showModal();
+  }
+
+  function cerrarConfirmacion() {
+    if (cobrandoRef.current) return;
+
+    setErrorVenta(null);
+    dialogoConfirmacionRef.current?.close();
+  }
+
+  function confirmarCobro() {
+    if (!puedeCobrar || cobrandoRef.current) return;
+
+    cobrandoRef.current = true;
+    setErrorVenta(null);
+
+    startTransition(async () => {
+      try {
+        const resultado = await registrarVenta({
+          items: items.map(({ producto, cantidad }) => ({
+            productoId: producto.id,
+            cantidad,
+          })),
+          cedula: cedulaLimpia,
+          nombre,
+          telefono,
+          descuento: descuentoNumero,
+          metodoPago,
+        });
+
+        if (resultado.ok) {
+          dialogoConfirmacionRef.current?.close();
+          setVentaRegistrada({
+            numeroDocumento: resultado.numeroDocumento,
+            total: resultado.total,
+          });
+          limpiarVenta();
+          setRecarga((valor) => valor + 1);
+        } else {
+          setErrorVenta(resultado.error);
+        }
+      } catch (error) {
+        console.error('No se pudo cobrar la venta:', error);
+        setErrorVenta('No se pudo registrar la venta. Intenta de nuevo.');
+      } finally {
+        cobrandoRef.current = false;
+      }
+    });
+  }
 
   return (
     <div>
@@ -234,8 +298,41 @@ export function NuevaVenta({ categorias, productosIniciales, cajaAbierta }: Prop
             <path d="M12 8v5M12 16h.01" />
           </svg>
           <p>
-            <span className="font-semibold">Caja cerrada.</span> Abre la caja desde el
-            módulo Caja para poder agregar productos y cobrar.
+            <span className="font-semibold">Caja cerrada.</span> Abre la caja desde el{' '}
+            <Link
+              href="/caja"
+              className="font-semibold underline decoration-alerta/40 underline-offset-2 transition-colors hover:decoration-alerta"
+            >
+              módulo Caja
+            </Link>{' '}
+            para poder agregar productos y cobrar.
+          </p>
+        </div>
+      ) : null}
+
+      {ventaRegistrada ? (
+        <div
+          role="status"
+          className="mb-5 flex items-start gap-3 rounded-2xl border border-marca/20 bg-marca-suave px-4 py-3 text-sm text-marca"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.7}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="mt-0.5 h-5 w-5 shrink-0"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="9" />
+            <path d="m8 12 2.7 2.7L16 9.3" />
+          </svg>
+          <p>
+            <span className="font-semibold">
+              Venta {ventaRegistrada.numeroDocumento} registrada.
+            </span>{' '}
+            Total cobrado: {formatearCOP(ventaRegistrada.total)}.
           </p>
         </div>
       ) : null}
@@ -537,22 +634,126 @@ export function NuevaVenta({ categorias, productosIniciales, cajaAbierta }: Prop
 
             <button
               type="button"
+              onClick={abrirConfirmacion}
               disabled={!puedeCobrar}
-              title={motivoCobro}
+              title={puedeCobrar ? undefined : motivoCobro}
               className="mt-3 w-full rounded-xl bg-marca-solida px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-marca-oscura disabled:cursor-not-allowed disabled:opacity-60"
             >
               Cobrar {formatearCOP(total)}
             </button>
-            {!cobroDisponible ? (
-              <p className="mt-2 text-center text-[11px] text-tinta-suave">
-                {cajaAbierta
-                  ? 'El cobro se habilitará al implementar Caja.'
-                  : 'Cobra bloqueado hasta abrir la caja.'}
-              </p>
-            ) : null}
           </div>
         </aside>
       </div>
+
+      <dialog
+        ref={dialogoConfirmacionRef}
+        aria-labelledby="titulo-confirmar-cobro"
+        aria-describedby="descripcion-confirmar-cobro"
+        onCancel={(evento) => {
+          if (cobrandoRef.current) evento.preventDefault();
+        }}
+        onClick={(evento) => {
+          if (evento.target === dialogoConfirmacionRef.current) cerrarConfirmacion();
+        }}
+        onClose={() => {
+          if (!cobrandoRef.current) setErrorVenta(null);
+        }}
+        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-borde bg-superficie p-0 text-tinta shadow-2xl backdrop:bg-black/50"
+      >
+        <div className="flex max-h-[calc(100dvh-2rem)] flex-col">
+          <div className="min-h-0 overflow-y-auto p-5 sm:p-6">
+            <h2 id="titulo-confirmar-cobro" className="text-lg font-semibold text-tinta">
+              Confirmar cobro
+            </h2>
+            <p id="descripcion-confirmar-cobro" className="mt-1 text-sm text-tinta-suave">
+              Revisa el resumen antes de registrar la venta.
+            </p>
+
+            <dl className="mt-4 grid gap-3 rounded-xl border border-borde bg-fondo px-4 py-3 text-sm">
+              <div className="flex items-start justify-between gap-3">
+                <dt className="shrink-0 text-tinta-suave">Cliente</dt>
+                <dd className="text-right font-medium text-tinta">
+                  {sinCliente ? 'Consumidor final' : `${nombre.trim()} · C.C. ${cedulaLimpia}`}
+                </dd>
+              </div>
+              <div className="flex items-start justify-between gap-3">
+                <dt className="shrink-0 text-tinta-suave">Método de pago</dt>
+                <dd className="text-right font-medium text-tinta">{metodoPagoEtiqueta}</dd>
+              </div>
+            </dl>
+
+            <ul className="mt-4 max-h-44 divide-y divide-borde/70 overflow-y-auto rounded-xl border border-borde px-4 py-1 text-sm">
+              {items.map(({ producto, cantidad }) => (
+                <li
+                  key={producto.id}
+                  className="flex items-start justify-between gap-3 py-2.5"
+                >
+                  <span className="min-w-0 text-tinta">
+                    <span className="font-medium">{cantidad} ×</span> {producto.nombre}
+                  </span>
+                  <span className="shrink-0 tabular-nums text-tinta">
+                    {formatearCOP(producto.precioVenta * cantidad)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+
+            <dl className="mt-4 grid gap-2 text-sm">
+              <div className="flex items-baseline justify-between gap-3">
+                <dt className="text-tinta-suave">Subtotal</dt>
+                <dd className="tabular-nums text-tinta">{formatearCOP(subtotal)}</dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-3">
+                <dt className="text-tinta-suave">Descuento</dt>
+                <dd className="tabular-nums text-tinta">
+                  {descuentoNumero > 0
+                    ? `− ${formatearCOP(descuentoNumero)}`
+                    : formatearCOP(0)}
+                </dd>
+              </div>
+              <div className="mt-1 flex items-baseline justify-between gap-3 border-t border-borde pt-3">
+                <dt className="font-semibold text-tinta">Total</dt>
+                <dd className="text-2xl font-semibold tracking-tight tabular-nums text-tinta">
+                  {formatearCOP(total)}
+                </dd>
+              </div>
+            </dl>
+
+            <p className="mt-3 text-xs text-tinta-suave">
+              El stock se descontará al confirmar el cobro.
+            </p>
+
+            {errorVenta ? (
+              <p
+                role="alert"
+                className="mt-3 rounded-xl border border-peligro/25 bg-peligro-suave px-3 py-2 text-sm text-peligro"
+              >
+                {errorVenta}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="flex flex-col-reverse gap-2 border-t border-borde bg-fondo/40 px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
+            <button
+              type="button"
+              onClick={cerrarConfirmacion}
+              disabled={cobrando}
+              className="rounded-xl border border-borde bg-superficie px-4 py-2.5 text-sm font-medium text-tinta-suave transition-colors hover:bg-fondo hover:text-tinta disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              Volver
+            </button>
+            <button
+              type="button"
+              onClick={confirmarCobro}
+              disabled={cobrando}
+              aria-busy={cobrando || undefined}
+              className="rounded-xl bg-marca-solida px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-marca-oscura disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {cobrando ? 'Cobrando…' : 'Confirmar cobro'}
+            </button>
+          </div>
+        </div>
+      </dialog>
     </div>
   );
 }

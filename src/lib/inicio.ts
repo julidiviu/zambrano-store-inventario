@@ -1,13 +1,6 @@
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { db } from '@/db';
-import {
-  abonosSeparado,
-  categoriasProducto,
-  gastos,
-  productos,
-  sesionesCaja,
-  ventas,
-} from '@/db/schema';
+import { categoriasProducto, productos, ventas } from '@/db/schema';
 import { etiquetaDiaSemana } from './formato';
 
 export type PuntoGrafica = {
@@ -26,18 +19,6 @@ export type ResumenVentasHoy = {
   transacciones: number;
   ticketPromedio: number;
 };
-
-export type ResumenMedio = {
-  inicial: number;
-  ventas: number;
-  abonos: number;
-  gastos: number;
-  total: number;
-};
-
-export type ResumenCaja =
-  | { abierta: false }
-  | { abierta: true; fechaApertura: Date; efectivo: ResumenMedio; digital: ResumenMedio };
 
 export type ProductoStockBajo = {
   id: number;
@@ -91,66 +72,6 @@ export async function obtenerResumenVentasHoy(): Promise<ResumenVentasHoy> {
     total,
     transacciones,
     ticketPromedio: transacciones > 0 ? Math.round(total / transacciones) : 0,
-  };
-}
-
-export async function obtenerResumenCaja(): Promise<ResumenCaja> {
-  const [sesion] = await db
-    .select()
-    .from(sesionesCaja)
-    .where(eq(sesionesCaja.estado, 'ABIERTA'))
-    .limit(1);
-
-  if (!sesion) return { abierta: false };
-
-  const [flujoVentas, flujoGastos, flujoAbonos] = await Promise.all([
-    db
-      .select({
-        efectivo: sql<number>`coalesce(sum(case when ${ventas.metodoPago} = 'EFECTIVO' then ${ventas.total} else 0 end), 0)::int`,
-        digital: sql<number>`coalesce(sum(case when ${ventas.metodoPago} <> 'EFECTIVO' then ${ventas.total} else 0 end), 0)::int`,
-      })
-      .from(ventas)
-      .where(eq(ventas.sesionCajaId, sesion.id)),
-    db
-      .select({
-        efectivo: sql<number>`coalesce(sum(case when ${gastos.metodoPago} = 'EFECTIVO' then ${gastos.monto} else 0 end), 0)::int`,
-        digital: sql<number>`coalesce(sum(case when ${gastos.metodoPago} <> 'EFECTIVO' then ${gastos.monto} else 0 end), 0)::int`,
-      })
-      .from(gastos)
-      .where(eq(gastos.sesionCajaId, sesion.id)),
-    db
-      .select({
-        efectivo: sql<number>`coalesce(sum(case when ${abonosSeparado.metodoPago} = 'EFECTIVO' then ${abonosSeparado.monto} else 0 end), 0)::int`,
-        digital: sql<number>`coalesce(sum(case when ${abonosSeparado.metodoPago} <> 'EFECTIVO' then ${abonosSeparado.monto} else 0 end), 0)::int`,
-      })
-      .from(abonosSeparado)
-      .where(eq(abonosSeparado.sesionCajaId, sesion.id)),
-  ]);
-
-  const ventasEfectivo = Number(flujoVentas[0]?.efectivo ?? 0);
-  const ventasDigital = Number(flujoVentas[0]?.digital ?? 0);
-  const gastosEfectivo = Number(flujoGastos[0]?.efectivo ?? 0);
-  const gastosDigital = Number(flujoGastos[0]?.digital ?? 0);
-  const abonosEfectivo = Number(flujoAbonos[0]?.efectivo ?? 0);
-  const abonosDigital = Number(flujoAbonos[0]?.digital ?? 0);
-
-  return {
-    abierta: true,
-    fechaApertura: sesion.fechaApertura,
-    efectivo: {
-      inicial: sesion.baseEfectivo,
-      ventas: ventasEfectivo,
-      abonos: abonosEfectivo,
-      gastos: gastosEfectivo,
-      total: sesion.baseEfectivo + ventasEfectivo + abonosEfectivo - gastosEfectivo,
-    },
-    digital: {
-      inicial: sesion.baseDigital,
-      ventas: ventasDigital,
-      abonos: abonosDigital,
-      gastos: gastosDigital,
-      total: sesion.baseDigital + ventasDigital + abonosDigital - gastosDigital,
-    },
   };
 }
 

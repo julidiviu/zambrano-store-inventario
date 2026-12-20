@@ -23,6 +23,28 @@
   --peligro: #9e3b2c;
   --peligro-suave: #fbe7e2;
   --sombra-card: 0 1px 2px rgba(28, 39, 35, 0.04);
+  --modulo-inicio: #0e6959;
+  --modulo-inicio-tinta: #0b574a;
+  --modulo-precios: #d6a437;
+  --modulo-precios-tinta: #7a5a10;
+  --modulo-venta: #c76d93;
+  --modulo-venta-tinta: #8a3f62;
+  --modulo-caja: #3f8f6f;
+  --modulo-caja-tinta: #24634a;
+  --modulo-gastos: #c65f4a;
+  --modulo-gastos-tinta: #8f3f2e;
+  --modulo-separados: #7a6bb8;
+  --modulo-separados-tinta: #4f4385;
+  --modulo-inventario: #3d8da3;
+  --modulo-inventario-tinta: #215e70;
+  --modulo-proveedores: #c77b3f;
+  --modulo-proveedores-tinta: #8a4f1f;
+  --modulo-historial-ventas: #5a7fb5;
+  --modulo-historial-ventas-tinta: #365785;
+  --modulo-historial-separados: #a4609a;
+  --modulo-historial-separados-tinta: #783d70;
+  --modulo-respaldos: #6b7a90;
+  --modulo-respaldos-tinta: #475466;
 }
 
 .dark {
@@ -46,6 +68,28 @@
   --peligro: #f87171;
   --peligro-suave: #3b1d27;
   --sombra-card: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --modulo-inicio: #7fb2ff;
+  --modulo-inicio-tinta: #b7d2ff;
+  --modulo-precios: #f2c66d;
+  --modulo-precios-tinta: #f7d58c;
+  --modulo-venta: #f0a3c0;
+  --modulo-venta-tinta: #f6bdd3;
+  --modulo-caja: #6fd0a3;
+  --modulo-caja-tinta: #8fe0ba;
+  --modulo-gastos: #f2907c;
+  --modulo-gastos-tinta: #f7aa9a;
+  --modulo-separados: #b3a4f5;
+  --modulo-separados-tinta: #c9bef8;
+  --modulo-inventario: #74c7dc;
+  --modulo-inventario-tinta: #93d6e6;
+  --modulo-proveedores: #f2ad70;
+  --modulo-proveedores-tinta: #f6c193;
+  --modulo-historial-ventas: #8fb3ea;
+  --modulo-historial-ventas-tinta: #aecaf1;
+  --modulo-historial-separados: #d99acb;
+  --modulo-historial-separados-tinta: #e7b6dc;
+  --modulo-respaldos: #a3b3c9;
+  --modulo-respaldos-tinta: #bcc9da;
 }
 
 @theme inline {
@@ -79,4 +123,185 @@ body {
 
 body:has(dialog[open]) {
   overflow: hidden;
+}
+
+[data-modulo='inicio'] {
+  --modulo: var(--modulo-inicio);
+  --modulo-tinta: var(--modulo-inicio-tinta);
+}
+
+[data-modulo='precios'] {
+  --modulo: var(--modulo-precios);
+  --modulo-tinta: var(--modulo-precios-tinta);
+}
+
+[data-modulo='venta'] {
+  --modulo: var(--modulo-venta);
+  --modulo-tinta: var(--modulo-venta-tinta);
+}
+
+[data-modulo='caja'] {
+  --modulo: var(--modulo-caja);
+  --modulo-tinta: var(--modulo-caja-tinta);
+}
+
+[data-modulo='gastos'] {
+  --modulo: var(--modulo-gastos);
+  --modulo-tinta: var(--modulo-gastos-tinta);
+}
+
+[data-modulo='separados'] {
+  --modulo: var(--modulo-separados);
+  --modulo-tinta: var(--modulo-separados-tinta);
+}
+
+[data-modulo='inventario'] {
+  --modulo: var(--modulo-inventario);
+  --modulo-tinta: var(--modulo-inventario-tinta);
+}
+
+[data-modulo='proveedores'] {
+  --modulo: var(--modulo-proveedores);
+  --modulo-tinta: var(--modulo-proveedores-tinta);
+}
+
+[data-modulo='historial-ventas'] {
+  --modulo: var(--modulo-historial-ventas);
+  --modulo-tinta: var(--modulo-historial-ventas-tinta);
+}
+
+[data-modulo='historial-separados'] {
+  --modulo: var(--modulo-historial-separados);
+  --modulo-tinta: var(--modulo-historial-separados-tinta);
+}
+
+[data-modulo='respaldos'] {
+  --modulo: var(--modulo-respaldos);
+  --modulo-tinta: var(--modulo-respaldos-tinta);
+}
+
+.nav-item {
+  position: relative;
+  transition:
+    background-color 200ms ease,
+    color 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.nav-item:focus-visible {
+  outline: 2px solid var(--modulo-tinta);
+  outline-offset: 2px;
+}
+
+.nav-chip {
+  display: inline-flex;
+  height: 1.75rem;
+  width: 1.75rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.625rem;
+  background-color: color-mix(in srgb, var(--modulo) 14%, transparent);
+  color: var(--modulo-tinta);
+  transition:
+    background-color 200ms ease,
+    color 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.dark .nav-chip {
+  color: var(--modulo);
+}
+
+.nav-item:not(.nav-item-activo):not(.nav-item-deshabilitado):hover {
+  background-color: color-mix(in srgb, var(--modulo) 8%, transparent);
+}
+
+.nav-item:not(.nav-item-activo):not(.nav-item-deshabilitado):hover .nav-chip {
+  background-color: color-mix(in srgb, var(--modulo) 22%, transparent);
+}
+
+.nav-item-deshabilitado {
+  cursor: not-allowed;
+  color: color-mix(in srgb, var(--tinta) 58%, transparent);
+}
+
+.nav-item-deshabilitado .nav-chip {
+  background-color: color-mix(in srgb, var(--modulo) 11%, transparent);
+}
+
+.nav-item-deshabilitado .nav-chip svg {
+  opacity: 0.62;
+}
+
+.nav-item-activo {
+  background-color: var(--modulo-tinta);
+  color: #fffdf8;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--modulo) 65%, transparent),
+    0 8px 20px -12px color-mix(in srgb, var(--modulo) 80%, transparent);
+}
+
+.nav-item-activo::before {
+  content: '';
+  position: absolute;
+  top: 0.5rem;
+  bottom: 0.5rem;
+  left: 0.125rem;
+  width: 3px;
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--modulo) 72%, white);
+}
+
+.nav-item-activo .nav-chip {
+  background-color: #fffdf8;
+  color: var(--modulo-tinta);
+  box-shadow: none;
+}
+
+.dark .nav-item-activo {
+  background-color: color-mix(in srgb, var(--modulo) 24%, var(--barra));
+  color: var(--modulo-tinta);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--modulo) 55%, transparent),
+    0 0 22px -6px color-mix(in srgb, var(--modulo) 55%, transparent);
+}
+
+.dark .nav-item-activo::before {
+  background-color: var(--modulo);
+}
+
+.dark .nav-item-activo .nav-chip {
+  background-color: var(--modulo);
+  color: var(--barra);
+  box-shadow: 0 0 12px -2px color-mix(in srgb, var(--modulo) 55%, transparent);
+}
+
+.marco-modulo {
+  border: 1px solid var(--borde);
+  border-radius: 1.5rem;
+}
+
+main[data-modulo] > .marco-modulo {
+  --modulo-halo: color-mix(in srgb, var(--modulo) 8%, transparent);
+  border-color: color-mix(in srgb, var(--modulo) 20%, transparent);
+  background:
+    radial-gradient(52% 42% at 0% 0%, var(--modulo-halo) 0%, transparent 72%),
+    radial-gradient(52% 42% at 100% 0%, var(--modulo-halo) 0%, transparent 72%),
+    radial-gradient(70% 62% at 50% -12%, var(--modulo-halo) 0%, transparent 74%),
+    color-mix(in srgb, var(--modulo) 3%, var(--fondo));
+  box-shadow: 0 24px 64px -48px color-mix(in srgb, var(--modulo) 60%, transparent);
+}
+
+.dark main[data-modulo] > .marco-modulo {
+  --modulo-halo: color-mix(in srgb, var(--modulo) 16%, transparent);
+  border-color: color-mix(in srgb, var(--modulo) 24%, transparent);
+  box-shadow: 0 24px 80px -52px color-mix(in srgb, var(--modulo) 50%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-item,
+  .nav-chip {
+    transition: none;
+  }
 }

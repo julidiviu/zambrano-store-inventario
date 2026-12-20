@@ -4,6 +4,7 @@ import Script from "next/script";
 import "./globals.css";
 import { BarraLateral } from "@/components/layout/BarraLateral";
 import { BarraSuperiorMovil } from "@/components/layout/BarraSuperiorMovil";
+import { MarcoModulo } from "@/components/layout/MarcoModulo";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -28,9 +29,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <div className="flex min-h-screen flex-col md:flex-row">
           <BarraSuperiorMovil />
           <BarraLateral />
-          <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
-            <div className="mx-auto w-full max-w-[1320px]">{children}</div>
-          </main>
+          <MarcoModulo>{children}</MarcoModulo>
         </div>
       </body>
     </html>

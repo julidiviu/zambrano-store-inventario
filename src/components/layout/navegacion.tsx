@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
+import { moduloDeRuta, type ModuloId } from './modulos';
 
 function Icono({ children }: { children: ReactNode }) {
   return (
@@ -100,6 +101,7 @@ const ICONOS = {
 type ItemMenu = {
   nombre: string;
   icono: ReactNode;
+  modulo: ModuloId;
   href?: string;
 };
 
@@ -107,33 +109,50 @@ const GRUPOS: { titulo: string; items: ItemMenu[] }[] = [
   {
     titulo: 'Operación',
     items: [
-      { nombre: 'Inicio', icono: ICONOS.inicio, href: '/' },
-      { nombre: 'Consulta de precios', icono: ICONOS.precios, href: '/consulta-precios' },
-      { nombre: 'Nueva venta', icono: ICONOS.venta, href: '/nueva-venta' },
-      { nombre: 'Caja', icono: ICONOS.caja, href: '/caja' },
-      { nombre: 'Gastos', icono: ICONOS.gastos, href: '/gastos' },
+      { nombre: 'Inicio', icono: ICONOS.inicio, modulo: 'inicio', href: '/' },
+      {
+        nombre: 'Consulta de precios',
+        icono: ICONOS.precios,
+        modulo: 'precios',
+        href: '/consulta-precios',
+      },
+      { nombre: 'Nueva venta', icono: ICONOS.venta, modulo: 'venta', href: '/nueva-venta' },
+      { nombre: 'Caja', icono: ICONOS.caja, modulo: 'caja', href: '/caja' },
+      { nombre: 'Gastos', icono: ICONOS.gastos, modulo: 'gastos', href: '/gastos' },
     ],
   },
   {
     titulo: 'Gestión',
     items: [
-      { nombre: 'Separados', icono: ICONOS.separados, href: '/separados' },
-      { nombre: 'Inventario', icono: ICONOS.inventario },
-      { nombre: 'Proveedores', icono: ICONOS.proveedores },
+      { nombre: 'Separados', icono: ICONOS.separados, modulo: 'separados', href: '/separados' },
+      { nombre: 'Inventario', icono: ICONOS.inventario, modulo: 'inventario' },
+      { nombre: 'Proveedores', icono: ICONOS.proveedores, modulo: 'proveedores' },
     ],
   },
   {
     titulo: 'Historial',
     items: [
-      { nombre: 'Historial de ventas', icono: ICONOS.historialVentas },
-      { nombre: 'Historial de separados', icono: ICONOS.historialSeparados },
+      {
+        nombre: 'Historial de ventas',
+        icono: ICONOS.historialVentas,
+        modulo: 'historial-ventas',
+      },
+      {
+        nombre: 'Historial de separados',
+        icono: ICONOS.historialSeparados,
+        modulo: 'historial-separados',
+      },
     ],
   },
   {
     titulo: 'Sistema',
-    items: [{ nombre: 'Respaldos', icono: ICONOS.respaldos }],
+    items: [{ nombre: 'Respaldos', icono: ICONOS.respaldos, modulo: 'respaldos' }],
   },
 ];
+
+function ChipModulo({ children }: { children: ReactNode }) {
+  return <span className="nav-chip">{children}</span>;
+}
 
 export function ListaNavegacion({ onNavegar }: { onNavegar?: () => void }) {
   const pathname = usePathname();
@@ -154,29 +173,31 @@ export function ListaNavegacion({ onNavegar }: { onNavegar?: () => void }) {
                       type="button"
                       disabled
                       title="Disponible próximamente"
-                      className="flex w-full cursor-not-allowed items-center gap-3 rounded-xl px-3 py-2 text-left text-sm text-tinta/60"
+                      data-modulo={item.modulo}
+                      className="nav-item nav-item-deshabilitado flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left text-sm"
                     >
-                      {item.icono}
+                      <ChipModulo>{item.icono}</ChipModulo>
                       {item.nombre}
                     </button>
                   </li>
                 );
               }
 
-              const activo = pathname === item.href;
+              const activo = moduloDeRuta(pathname) === item.modulo;
               return (
                 <li key={item.nombre}>
                   <Link
                     href={item.href}
                     onClick={onNavegar}
                     aria-current={activo ? 'page' : undefined}
-                    className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition-colors ${
+                    data-modulo={item.modulo}
+                    className={`nav-item flex items-center gap-3 rounded-xl px-2 py-1.5 text-sm ${
                       activo
-                        ? 'bg-marca-suave font-medium text-marca'
-                        : 'text-tinta/75 hover:bg-fondo hover:text-tinta'
+                        ? 'nav-item-activo font-semibold'
+                        : 'text-tinta/75 hover:text-tinta'
                     }`}
                   >
-                    {item.icono}
+                    <ChipModulo>{item.icono}</ChipModulo>
                     {item.nombre}
                   </Link>
                 </li>

@@ -117,7 +117,7 @@ const GRUPOS: { titulo: string; items: ItemMenu[] }[] = [
   {
     titulo: 'Gestión',
     items: [
-      { nombre: 'Separados', icono: ICONOS.separados },
+      { nombre: 'Separados', icono: ICONOS.separados, href: '/separados' },
       { nombre: 'Inventario', icono: ICONOS.inventario },
       { nombre: 'Proveedores', icono: ICONOS.proveedores },
     ],

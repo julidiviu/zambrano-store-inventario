@@ -19,6 +19,8 @@ Permitir que el cajero arme una venta con productos del catálogo, aplique un de
 - Server Action transaccional `registrarVenta`.
 - Actualización de stock, Caja e Inicio.
 - Aviso de venta registrada y limpieza del formulario.
+- Borrador persistente en `localStorage` entre navegaciones y recargas, hasta completar o pulsar **Limpiar**.
+- Carrito con scroll interno en escritorio para no recorrer toda la página.
 
 ### Fuera de alcance por ahora
 
@@ -74,6 +76,8 @@ Permitir que el cajero arme una venta con productos del catálogo, aplique un de
 - **RF-V10:** mostrar errores del servidor dentro del popup sin borrar el carrito.
 - **RF-V11:** al finalizar correctamente, mostrar número y total, limpiar el formulario y refrescar existencias.
 - **RF-V12:** reflejar la venta en Caja como efectivo o digital y en los totales de Inicio.
+- **RF-V13:** conservar el borrador de la venta en `localStorage` al navegar a otro módulo o recargar, restaurando productos, cliente, descuento y método sin sobrescribir campos editados.
+- **RF-V14:** en escritorio, el carrito tiene scroll propio cuando excede el alto de la ventana; en móvil usa el scroll normal de la página.
 
 ## 5. Reglas de negocio
 
@@ -170,6 +174,22 @@ La interfaz usa una guardia local (`cobrandoRef`) y deshabilita **Confirmar cobr
 - Los errores se muestran dentro del popup y el carrito permanece intacto.
 - Al confirmar con éxito, el popup se cierra y se muestra el aviso de venta registrada.
 
+### RN-V13 — Borrador persistente
+
+- El borrador se guarda en `localStorage` con la clave `borrador-nueva-venta`.
+- Incluye productos con cantidades (snapshot del producto), cédula, nombre, teléfono, descuento, método de pago y el estado de cliente encontrado. No guarda el popup ni estados de carga.
+- Al montar la pantalla se restaura después de la hidratación del cliente. Si el borrador ya tiene datos de cliente, no se vuelve a consultar la cédula ni se sobrescriben nombre o teléfono; la consulta solo se repite si el usuario cambia la cédula.
+- Cada cambio guarda el borrador. Al pulsar **Limpiar** o al registrar correctamente la venta, el borrador vuelve al estado inicial y se elimina la clave.
+- Si `localStorage` falla o el contenido es inválido, se ignora y el formulario funciona en memoria.
+- La página y el snapshot pueden quedar desactualizados (precio/stock) mientras el borrador esté guardado; el servidor siempre recalcula y valida al confirmar.
+- Al compartirse `localStorage` entre pestañas del navegador, dos pestañas con el mismo módulo comparten borrador y gana el último guardado.
+
+### RN-V14 — Scroll del carrito
+
+- En escritorio (`lg` en adelante) el panel del carrito es `sticky` con `top: 1.5rem`, altura máxima `calc(100dvh - 9rem)` (reserva el encabezado de la página para caber en la ventana desde la carga inicial), `overflow-y: auto` y `overscroll-contain`.
+- La rueda sobre el panel desplaza solo el carrito y permite alcanzar **Cobrar** sin recorrer el catálogo.
+- En pantallas menores a `lg` no se aplica altura máxima ni scroll interno: la página se desplaza normalmente.
+
 ## 6. Modelo de datos utilizado
 
 | Tabla | Uso |
@@ -193,7 +213,11 @@ Restricciones relevantes de base:
 
 | Archivo | Responsabilidad |
 |---|---|
-| `src/components/nueva-venta/NuevaVenta.tsx` | Estado del carrito, catálogo, cliente, descuento, método de pago, popup de confirmación y avisos. |
+| `src/components/nueva-venta/NuevaVenta.tsx` | Estado del carrito, cliente, descuento, método de pago, popup de confirmación y avisos; usa catálogo y controles compartidos. |
+| `src/components/catalogo/CatalogoProductos.tsx` | Catálogo compartido con búsqueda, filtros, grilla y estados. |
+| `src/components/venta/` | Lista del carrito, selector de método de pago, campo de descuento y estilos compartidos con Separados. |
+| `src/components/venta/useBorrador.ts` | Hook compartido que hidrata y guarda el borrador en `localStorage`. |
+| `src/components/venta/borradores.ts` | Esquemas Zod del borrador de venta y separado. |
 | `src/app/nueva-venta/actions.ts` | Server Action `registrarVenta` con validación Zod y transacción. |
 | `src/app/nueva-venta/page.tsx` | Carga inicial de categorías, productos y estado de caja. |
 | `src/lib/productos.ts` | Consulta del catálogo activo. |
@@ -238,10 +262,13 @@ Restricciones relevantes de base:
 - [x] **CA-V10:** Caja muestra la venta en efectivo o digital y el historial de la sesión cerrada coincide con las ventas registradas.
 - [x] **CA-V11:** el popup y los avisos funcionan en escritorio y móvil, en modo claro y oscuro, sin desborde horizontal.
 - [x] **CA-V12:** `npm run lint` y `npm run build` pasan sin errores.
+- [x] **CA-V13:** al navegar a otro módulo y volver, o al recargar, se restauran productos, cliente, descuento y método; la consulta por cédula no sobrescribe datos editados.
+- [x] **CA-V14:** **Limpiar** y la venta exitosa borran el borrador de `localStorage`; un borrador corrupto no rompe la pantalla.
+- [x] **CA-V15:** en 1600×900 la rueda sobre el carrito desplaza solo el panel, el botón **Cobrar** queda accesible sin mover la página y en móvil el panel no tiene scroll interno.
 
 ### Verificación realizada
 
-Se probó con Chrome headless sobre una base temporal: ventas en efectivo, tarjeta, Nequi y Daviplata; descuento; cliente nuevo y existente; doble clic; concurrencia de stock; cierre de caja desde otra pestaña; actualización de Caja e Inicio; y capturas en escritorio/móvil y claro/oscuro. La base temporal se eliminó al terminar.
+Se probó con Chrome headless sobre una base temporal: ventas en efectivo, tarjeta, Nequi y Daviplata; descuento; cliente nuevo y existente; doble clic; concurrencia de stock; cierre de caja desde otra pestaña; actualización de Caja e Inicio; y capturas en escritorio/móvil y claro/oscuro. Se agregó E2E de borradores y scroll: navegación SPA y recarga conservan productos, cliente editado, descuento y método sin que el autocompletado sobrescriba datos; **Limpiar** y la venta exitosa eliminan la clave de `localStorage`; un borrador corrupto se ignora; a 1600×900 la rueda sobre el carrito mueve solo su contenido sin desplazar la página; en móvil no hay scroll interno ni desborde horizontal. La base temporal se eliminó al terminar.
 
 ## 10. Limitaciones conocidas y evolución
 
@@ -251,3 +278,5 @@ Se probó con Chrome headless sobre una base temporal: ventas en efectivo, tarje
 - Si el servidor rechaza por stock, el carrito conserva las cantidades previas y el catálogo no se refresca automáticamente; el cajero puede volver, ajustar y reintentar.
 - El resumen del popup usa los datos del carrito en pantalla; los totales definitivos son los que calcula el servidor al confirmar.
 - La consulta histórica de ventas queda para el módulo **Historial de ventas**.
+- El borrador puede conservar un snapshot de precio/stock desactualizado hasta confirmar; el servidor siempre recalcula y valida (RN-V13).
+- Dos pestañas del navegador comparten el borrador de `localStorage`; no hay sincronización en vivo entre ellas y gana el último guardado (RN-V13).

@@ -6,10 +6,12 @@ import { Badge } from '@/components/ui/Badge';
 export function TarjetaProducto({
   producto,
   habilitada,
+  mensajeDeshabilitado,
   onAgregar,
 }: {
   producto: ProductoCatalogo;
   habilitada: boolean;
+  mensajeDeshabilitado: string;
   onAgregar: (producto: ProductoCatalogo) => void;
 }) {
   const estado = estadoStock(producto.stock, producto.stockMinimo);
@@ -23,7 +25,7 @@ export function TarjetaProducto({
       disabled={bloqueada}
       title={
         !habilitada
-          ? 'Abre la caja para vender'
+          ? mensajeDeshabilitado
           : agotado
             ? 'Producto agotado'
             : `Agregar ${producto.nombre}`

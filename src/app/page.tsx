@@ -10,7 +10,7 @@ import {
   formatearCOP,
   formatearDiaMesBogota,
   formatearFechaLargaBogota,
-  formatearHoraBogota,
+  formatearAperturaCajaBogota,
   iniciales,
 } from '@/lib/formato';
 import { obtenerResumenCaja } from '@/lib/caja';
@@ -86,7 +86,7 @@ export default async function InicioPage() {
           {caja.abierta ? (
             <span className="inline-flex items-center gap-2 rounded-xl border border-marca/15 bg-marca-suave px-3 py-2 text-xs font-medium text-marca">
               <span className="h-1.5 w-1.5 rounded-full bg-marca" />
-              Caja abierta · desde {formatearHoraBogota(caja.fechaApertura)}
+              Caja abierta · desde {formatearAperturaCajaBogota(caja.fechaApertura)}
             </span>
           ) : (
             <span className="inline-flex items-center gap-2 rounded-xl border border-borde bg-superficie px-3 py-2 text-xs font-medium text-tinta-suave">

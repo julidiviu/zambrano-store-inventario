@@ -67,6 +67,16 @@ export function claveDiaBogota(fecha: Date) {
   return `${valor('year')}-${valor('month')}-${valor('day')}`;
 }
 
+export function formatearAperturaCajaBogota(fechaApertura: Date, ahora = new Date()) {
+  const hora = formatearHoraBogota(fechaApertura);
+  const diaApertura = claveDiaBogota(fechaApertura);
+  const diaActual = claveDiaBogota(ahora);
+  if (diaApertura === diaActual) return hora;
+
+  const incluirAnio = diaApertura.slice(0, 4) !== diaActual.slice(0, 4);
+  return `${formatearDiaMesBogota(fechaApertura, incluirAnio)} ${hora}`;
+}
+
 export function sumarDiasClave(clave: string, dias: number) {
   const [anio, mes, dia] = clave.split('-').map(Number);
   const fecha = new Date(Date.UTC(anio, mes - 1, dia + dias));

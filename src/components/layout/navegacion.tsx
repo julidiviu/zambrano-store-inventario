@@ -125,7 +125,12 @@ const GRUPOS: { titulo: string; items: ItemMenu[] }[] = [
     titulo: 'Gestión',
     items: [
       { nombre: 'Separados', icono: ICONOS.separados, modulo: 'separados', href: '/separados' },
-      { nombre: 'Inventario', icono: ICONOS.inventario, modulo: 'inventario' },
+      {
+        nombre: 'Inventario',
+        icono: ICONOS.inventario,
+        modulo: 'inventario',
+        href: '/inventario',
+      },
       { nombre: 'Proveedores', icono: ICONOS.proveedores, modulo: 'proveedores' },
     ],
   },

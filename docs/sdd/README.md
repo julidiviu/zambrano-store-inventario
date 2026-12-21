@@ -12,8 +12,9 @@ El objetivo es que una regla o un comportamiento no quede únicamente dentro del
 | [caja.md](./caja.md) | Caja: turno actual e historial | Implementado |
 | [gastos.md](./gastos.md) | Gastos generales del negocio | Implementado |
 | [separados.md](./separados.md) | Separados: creación y abono inicial | Implementado |
+| [inventario.md](./inventario.md) | Inventario: productos, fotos y existencias | Implementado |
 
-Los módulos pendientes (Inventario, Proveedores, Historial de ventas, Historial de separados, Respaldos) se documentarán aquí cuando se implementen.
+Los módulos pendientes (Proveedores, Historial de ventas, Historial de separados, Respaldos) se documentarán aquí cuando se implementen.
 
 ## Cómo leer los documentos
 

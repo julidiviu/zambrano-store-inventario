@@ -20,6 +20,9 @@
 # production
 /build
 
+# uploads locales (persistidos por volumen en Docker)
+/public/uploads/
+
 # misc
 .DS_Store
 *.pem

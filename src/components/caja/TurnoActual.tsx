@@ -1,4 +1,4 @@
-import { formatearHoraBogota } from '@/lib/formato';
+import { formatearAperturaCajaBogota } from '@/lib/formato';
 import type { ResumenCaja } from '@/lib/caja';
 import { AperturaCaja } from './AperturaCaja';
 import { CerrarCaja } from './CerrarCaja';
@@ -25,7 +25,7 @@ export function TurnoActual({
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <span className="inline-flex items-center gap-2 rounded-xl border border-marca/15 bg-marca-suave px-3 py-2 text-xs font-medium text-marca">
           <span className="h-1.5 w-1.5 rounded-full bg-marca" />
-          Caja abierta · desde {formatearHoraBogota(resumen.fechaApertura)}
+          Caja abierta · desde {formatearAperturaCajaBogota(resumen.fechaApertura)}
         </span>
         <CerrarCaja
           efectivoEsperado={resumen.efectivo.total}

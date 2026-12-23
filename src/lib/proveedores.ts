@@ -1,20 +1,24 @@
-import { asc } from 'drizzle-orm';
-import { db } from '@/db';
-import { proveedores } from '@/db/schema';
-
 export type ProveedorOpcion = {
   id: number;
   nombre: string;
   activo: boolean;
 };
 
-export async function listarProveedores(): Promise<ProveedorOpcion[]> {
-  return db
-    .select({
-      id: proveedores.id,
-      nombre: proveedores.nombre,
-      activo: proveedores.activo,
-    })
-    .from(proveedores)
-    .orderBy(asc(proveedores.nombre));
+export type ProveedorFila = ProveedorOpcion & {
+  telefono: string | null;
+  correo: string | null;
+  direccion: string | null;
+};
+
+export const FILTROS_ESTADO_PROVEEDOR = [
+  { valor: 'ACTIVOS', etiqueta: 'Activos' },
+  { valor: 'INACTIVOS', etiqueta: 'Inactivos' },
+] as const;
+
+export type FiltroEstadoProveedor = (typeof FILTROS_ESTADO_PROVEEDOR)[number]['valor'];
+
+export function esFiltroEstadoProveedor(
+  valor: string | undefined,
+): valor is FiltroEstadoProveedor {
+  return FILTROS_ESTADO_PROVEEDOR.some((filtro) => filtro.valor === valor);
 }

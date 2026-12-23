@@ -20,7 +20,7 @@ Consultar, filtrar, crear, editar y desactivar productos, con su foto, categorí
 ### Fuera de alcance
 
 - Edición o gestión de categorías.
-- Módulo de proveedores (solo se listan y se crea uno nuevo desde el modal de producto; su edición llegará con `/proveedores`).
+- Gestión completa de proveedores (vive en `/proveedores`); desde el modal de producto solo se listan los activos y se permite crear uno nuevo.
 - Switch de activo dentro del modal: el estado solo cambia con Desactivar / Reactivar.
 - Paginación, importación/exportación y compresión de imágenes en servidor.
 - Módulo de compras: el stock se edita directamente en el modal.
@@ -51,6 +51,7 @@ Consultar, filtrar, crear, editar y desactivar productos, con su foto, categorí
 - **RF-I08:** si se sube una foto nueva o se pulsa «Quitar foto» en edición, el archivo anterior se elimina del disco tras guardar en BD.
 - **RF-I09:** «Desactivar producto» pide confirmación y explica que se podrá recuperar desde «Inactivos»; en «Inactivos» aparece «Reactivar».
 - **RF-I10:** los errores de validación se muestran por campo dentro del modal y el código duplicado muestra «Ya existe un producto con ese código.».
+- **RF-I11:** el modal se cierra con X, Cancelar, Escape, clic en el fondo o al guardar con éxito; cancelar el explorador de archivos de la foto no lo cierra (el `onCancel` del diálogo ignora eventos cuyo objetivo no sea el propio diálogo).
 
 ## 5. Reglas de negocio
 
@@ -75,8 +76,9 @@ Consultar, filtrar, crear, editar y desactivar productos, con su foto, categorí
 - `costo`: entero ≥ 0, máximo `2_147_483_647`.
 - `precioVenta`: entero > 0, máximo `2_147_483_647`.
 - `stock` y `stockMinimo`: enteros ≥ 0, máximo `2_147_483_647`.
-- `proveedorId`: opcional; si se envía debe existir en `proveedores`.
-- Proveedor nuevo: nombre obligatorio (máx. 150); teléfono (máx. 30), correo (formato válido si se ingresa, máx. 150) y dirección (máx. 200) opcionales; vacíos se guardan como `NULL`; nace `activo = true`.
+- `proveedorId`: opcional; al crear debe existir y estar activo; al editar debe estar activo o ser el proveedor actual del producto (aunque esté inactivo).
+- Proveedor nuevo: mismas reglas que `/proveedores` (`esquemaProveedor`): nombre obligatorio (máx. 150); teléfono (máx. 30), correo (formato válido si se ingresa, máx. 150) y dirección (máx. 200) opcionales; vacíos se guardan como `NULL`; nace `activo = true`.
+- Selector de proveedor: al crear solo se ofrecen activos; al editar se ofrecen los activos más el proveedor actual si está inactivo, marcado «(inactivo)».
 
 ### RN-I04 — Fotos
 
@@ -111,7 +113,8 @@ No requiere migraciones.
 - `src/app/inventario/actions.ts`: `crearProducto`, `actualizarProducto`, `cambiarActivoProducto` (Server Actions con Zod, transacción para producto + proveedor, revalidación de `/inventario`, `/nueva-venta`, `/separados`, `/consulta-precios` y `/`).
 - `src/lib/inventario.ts`: helpers puros de estado de stock, filtros y resumen (apto para cliente).
 - `src/lib/inventario-datos.ts`: consulta `listarInventario` con filtros SQL.
-- `src/lib/proveedores.ts`: `listarProveedores`.
+- `src/lib/proveedores-datos.ts`: `listarProveedores` (todas para el selector; el modal filtra activos y el actual inactivo).
+- `src/lib/proveedores-esquema.ts`: validación compartida del proveedor nuevo.
 - `src/lib/imagenes.ts`: `guardarFotoProducto` y `eliminarFotoProducto`.
 - `src/components/inventario/`: `BotonNuevoProducto`, `FiltrosInventario`, `TablaInventario`, `ModalProducto`.
 - `src/components/layout/navegacion.tsx` y `modulos.ts`: módulo habilitado en `/inventario`.
@@ -140,5 +143,5 @@ No requiere migraciones.
 - Editar el stock directamente puede pisar una venta concurrente en otra pestaña (equipo local, riesgo aceptado).
 - Las fotos no se comprimen ni redimensionan; se valida tipo y tamaño.
 - Si falla el borrado físico del archivo anterior, queda un archivo huérfano en disco sin afectar la BD.
-- El proveedor creado desde el modal no puede editarse hasta implementar `/proveedores`; se listan también los proveedores inactivos marcados como «(inactivo)».
+- Los proveedores se gestionan en `/proveedores`; al crear producto solo se ofrecen activos y al editar se conserva el proveedor inactivo actual marcado «(inactivo)».
 - El volumen Docker de `public/uploads` se configura al crear el Dockerfile de la aplicación.

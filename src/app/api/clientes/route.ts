@@ -1,4 +1,4 @@
-import { buscarClientePorCedula } from '@/lib/clientes';
+import { buscarClientePorCedula } from '@/lib/clientes-datos';
 
 export async function GET(request: Request) {
   const cedula = new URL(request.url).searchParams.get('cedula')?.trim() ?? '';

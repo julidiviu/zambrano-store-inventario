@@ -13,8 +13,11 @@ El objetivo es que una regla o un comportamiento no quede únicamente dentro del
 | [gastos.md](./gastos.md) | Gastos generales del negocio | Implementado |
 | [separados.md](./separados.md) | Separados: creación y abono inicial | Implementado |
 | [inventario.md](./inventario.md) | Inventario: productos, fotos y existencias | Implementado |
+| [proveedores.md](./proveedores.md) | Proveedores: directorio y baja lógica | Implementado |
+| [clientes.md](./clientes.md) | Clientes: consulta, búsqueda y edición | Implementado |
+| [historial-ventas.md](./historial-ventas.md) | Historial de ventas: consulta, filtros y detalle | Implementado |
 
-Los módulos pendientes (Proveedores, Historial de ventas, Historial de separados, Respaldos) se documentarán aquí cuando se implementen.
+Los módulos pendientes (Historial de separados y Respaldos) se documentarán aquí cuando se implementen.
 
 ## Cómo leer los documentos
 

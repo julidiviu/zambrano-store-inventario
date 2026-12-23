@@ -39,6 +39,8 @@
   --modulo-inventario-tinta: #215e70;
   --modulo-proveedores: #c77b3f;
   --modulo-proveedores-tinta: #8a4f1f;
+  --modulo-clientes: #7d8f3b;
+  --modulo-clientes-tinta: #56631f;
   --modulo-historial-ventas: #5a7fb5;
   --modulo-historial-ventas-tinta: #365785;
   --modulo-historial-separados: #a4609a;
@@ -84,6 +86,8 @@
   --modulo-inventario-tinta: #93d6e6;
   --modulo-proveedores: #f2ad70;
   --modulo-proveedores-tinta: #f6c193;
+  --modulo-clientes: #bdd175;
+  --modulo-clientes-tinta: #d6e6a3;
   --modulo-historial-ventas: #8fb3ea;
   --modulo-historial-ventas-tinta: #aecaf1;
   --modulo-historial-separados: #d99acb;
@@ -163,6 +167,11 @@ body:has(dialog[open]) {
 [data-modulo='proveedores'] {
   --modulo: var(--modulo-proveedores);
   --modulo-tinta: var(--modulo-proveedores-tinta);
+}
+
+[data-modulo='clientes'] {
+  --modulo: var(--modulo-clientes);
+  --modulo-tinta: var(--modulo-clientes-tinta);
 }
 
 [data-modulo='historial-ventas'] {

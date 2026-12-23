@@ -10,7 +10,7 @@ import {
 } from '@/lib/inventario';
 import { listarInventario } from '@/lib/inventario-datos';
 import { listarCategorias } from '@/lib/productos';
-import { listarProveedores } from '@/lib/proveedores';
+import { listarProveedores } from '@/lib/proveedores-datos';
 
 export const metadata: Metadata = {
   title: 'Inventario',

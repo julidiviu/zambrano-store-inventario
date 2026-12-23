@@ -7,6 +7,7 @@ export type ModuloId =
   | 'separados'
   | 'inventario'
   | 'proveedores'
+  | 'clientes'
   | 'historial-ventas'
   | 'historial-separados'
   | 'respaldos';
@@ -19,6 +20,10 @@ const RUTAS_IMPLEMENTADAS: [string, ModuloId][] = [
   ['/gastos', 'gastos'],
   ['/separados', 'separados'],
   ['/inventario', 'inventario'],
+  ['/proveedores', 'proveedores'],
+  ['/clientes', 'clientes'],
+  ['/historial-ventas', 'historial-ventas'],
+  ['/historial-separados', 'historial-separados'],
 ];
 
 export function moduloDeRuta(pathname: string): ModuloId | undefined {

@@ -147,6 +147,7 @@ export function ModalProducto({
       ref={dialogoRef}
       aria-labelledby="titulo-modal-producto"
       onCancel={(evento) => {
+        if (evento.target !== evento.currentTarget) return;
         evento.preventDefault();
         cerrar();
       }}
@@ -210,8 +211,12 @@ export function ModalProducto({
           <div className="grid gap-5 md:grid-cols-[200px_minmax(0,1fr)]">
             <div>
               <div className="relative aspect-square w-full max-w-[200px] overflow-hidden rounded-xl border border-dashed border-borde bg-fondo">
-                <label
-                  htmlFor="producto-foto"
+                <button
+                  type="button"
+                  onClick={(evento) => {
+                    evento.stopPropagation();
+                    archivoRef.current?.click();
+                  }}
                   className="flex h-full w-full cursor-pointer flex-col items-center justify-center gap-2 text-tinta-suave transition-colors hover:text-marca"
                 >
                   {fotoPreview ? (
@@ -243,7 +248,7 @@ export function ModalProducto({
                   <span className="sr-only">
                     {fotoPreview ? 'Cambiar foto del producto' : 'Subir foto del producto'}
                   </span>
-                </label>
+                </button>
                 <input
                   ref={archivoRef}
                   id="producto-foto"
@@ -395,12 +400,17 @@ export function ModalProducto({
                   <option value="" className="text-tinta">
                     {creandoProveedor ? 'Creando proveedor nuevo…' : 'Sin proveedor'}
                   </option>
-                  {proveedores.map((proveedor) => (
-                    <option key={proveedor.id} value={proveedor.id} className="text-tinta">
-                      {proveedor.nombre}
-                      {proveedor.activo ? '' : ' (inactivo)'}
-                    </option>
-                  ))}
+                  {proveedores
+                    .filter(
+                      (proveedor) =>
+                        proveedor.activo || proveedor.id === producto?.proveedorId,
+                    )
+                    .map((proveedor) => (
+                      <option key={proveedor.id} value={proveedor.id} className="text-tinta">
+                        {proveedor.nombre}
+                        {proveedor.activo ? '' : ' (inactivo)'}
+                      </option>
+                    ))}
                 </select>
                 <ErrorCampo id="producto-proveedor-error" mensaje={errores.proveedorId} />
 

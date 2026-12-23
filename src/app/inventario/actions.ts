@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { db } from '@/db';
 import { categoriasProducto, productos, proveedores } from '@/db/schema';
 import { eliminarFotoProducto, guardarFotoProducto } from '@/lib/imagenes';
+import { esquemaProveedor } from '@/lib/proveedores-esquema';
 
 const MAX_ENTERO = 2_147_483_647;
 
@@ -71,24 +72,6 @@ const camposProducto = {
 const esquemaCrear = z.object(camposProducto);
 const esquemaActualizar = z.object(camposProducto).extend({
   id: idPositivo('El producto no es válido.'),
-});
-
-const esquemaProveedorNuevo = z.object({
-  nombre: z
-    .string()
-    .trim()
-    .min(1, 'Ingresa el nombre del proveedor.')
-    .max(150, 'El nombre del proveedor es demasiado largo.'),
-  telefono: z.string().trim().max(30, 'El teléfono es demasiado largo.'),
-  correo: z
-    .string()
-    .trim()
-    .max(150, 'El correo es demasiado largo.')
-    .refine(
-      (valor) => !valor || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(valor),
-      'Ingresa un correo válido.',
-    ),
-  direccion: z.string().trim().max(200, 'La dirección es demasiado larga.'),
 });
 
 const esquemaCambioActivo = z.object({
@@ -191,9 +174,9 @@ export async function crearProducto(formData: FormData): Promise<ResultadoProduc
     return { ok: false, errores: { proveedorId: 'Selecciona un proveedor válido.' } };
   }
 
-  let proveedorNuevo: z.infer<typeof esquemaProveedorNuevo> | null = null;
+  let proveedorNuevo: z.infer<typeof esquemaProveedor> | null = null;
   if (datos.proveedor === 'nuevo') {
-    const validacion = esquemaProveedorNuevo.safeParse(datosProveedorNuevo(formData));
+    const validacion = esquemaProveedor.safeParse(datosProveedorNuevo(formData));
     if (!validacion.success) {
       const errores: ErroresProducto = {};
       for (const problema of validacion.error.issues) {
@@ -256,14 +239,14 @@ export async function crearProducto(formData: FormData): Promise<ResultadoProduc
         proveedorFinal = creado.id;
       } else if (proveedorFinal !== null) {
         const [proveedor] = await tx
-          .select({ id: proveedores.id })
+          .select({ id: proveedores.id, activo: proveedores.activo })
           .from(proveedores)
           .where(eq(proveedores.id, proveedorFinal))
           .limit(1);
-        if (!proveedor) {
+        if (!proveedor || !proveedor.activo) {
           return {
             ok: false as const,
-            errores: { proveedorId: 'Selecciona un proveedor válido.' },
+            errores: { proveedorId: 'Selecciona un proveedor activo.' },
           };
         }
       }
@@ -318,9 +301,9 @@ export async function actualizarProducto(formData: FormData): Promise<ResultadoP
     return { ok: false, errores: { proveedorId: 'Selecciona un proveedor válido.' } };
   }
 
-  let proveedorNuevo: z.infer<typeof esquemaProveedorNuevo> | null = null;
+  let proveedorNuevo: z.infer<typeof esquemaProveedor> | null = null;
   if (datos.proveedor === 'nuevo') {
-    const validacion = esquemaProveedorNuevo.safeParse(datosProveedorNuevo(formData));
+    const validacion = esquemaProveedor.safeParse(datosProveedorNuevo(formData));
     if (!validacion.success) {
       const errores: ErroresProducto = {};
       for (const problema of validacion.error.issues) {
@@ -350,7 +333,11 @@ export async function actualizarProducto(formData: FormData): Promise<ResultadoP
   try {
     const actualizado = await db.transaction(async (tx) => {
       const [existente] = await tx
-        .select({ id: productos.id, fotoUrl: productos.fotoUrl })
+        .select({
+          id: productos.id,
+          fotoUrl: productos.fotoUrl,
+          proveedorId: productos.proveedorId,
+        })
         .from(productos)
         .where(eq(productos.id, datos.id))
         .limit(1)
@@ -397,14 +384,14 @@ export async function actualizarProducto(formData: FormData): Promise<ResultadoP
         proveedorFinal = creado.id;
       } else if (proveedorFinal !== null) {
         const [proveedor] = await tx
-          .select({ id: proveedores.id })
+          .select({ id: proveedores.id, activo: proveedores.activo })
           .from(proveedores)
           .where(eq(proveedores.id, proveedorFinal))
           .limit(1);
-        if (!proveedor) {
+        if (!proveedor || (!proveedor.activo && proveedor.id !== existente.proveedorId)) {
           return {
             ok: false as const,
-            errores: { proveedorId: 'Selecciona un proveedor válido.' },
+            errores: { proveedorId: 'Selecciona un proveedor activo.' },
           };
         }
       }

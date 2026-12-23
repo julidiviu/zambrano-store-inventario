@@ -7,3 +7,7 @@ export const METODOS_PAGO_UI = [
 ] as const;
 
 export type MetodoPago = (typeof METODOS_PAGO_UI)[number]['valor'];
+
+export function etiquetaMetodoPago(valor: string) {
+  return METODOS_PAGO_UI.find((metodo) => metodo.valor === valor)?.etiqueta ?? valor;
+}

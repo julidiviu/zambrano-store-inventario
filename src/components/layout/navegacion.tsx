@@ -76,6 +76,14 @@ const ICONOS = {
       <circle cx="17.5" cy="18" r="2" />
     </Icono>
   ),
+  clientes: (
+    <Icono>
+      <circle cx="9" cy="8" r="3" />
+      <path d="M3 20c0-3 2.7-5 6-5s6 2 6 5" />
+      <path d="M16 5.5a3 3 0 0 1 0 5.8" />
+      <path d="M18 15c2 .6 3 2 3 4" />
+    </Icono>
+  ),
   historialVentas: (
     <Icono>
       <path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z" />
@@ -131,7 +139,13 @@ const GRUPOS: { titulo: string; items: ItemMenu[] }[] = [
         modulo: 'inventario',
         href: '/inventario',
       },
-      { nombre: 'Proveedores', icono: ICONOS.proveedores, modulo: 'proveedores' },
+      {
+        nombre: 'Proveedores',
+        icono: ICONOS.proveedores,
+        modulo: 'proveedores',
+        href: '/proveedores',
+      },
+      { nombre: 'Clientes', icono: ICONOS.clientes, modulo: 'clientes', href: '/clientes' },
     ],
   },
   {
@@ -141,11 +155,13 @@ const GRUPOS: { titulo: string; items: ItemMenu[] }[] = [
         nombre: 'Historial de ventas',
         icono: ICONOS.historialVentas,
         modulo: 'historial-ventas',
+        href: '/historial-ventas',
       },
       {
         nombre: 'Historial de separados',
         icono: ICONOS.historialSeparados,
         modulo: 'historial-separados',
+        href: '/historial-separados',
       },
     ],
   },

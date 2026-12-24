@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizarCedula } from '../src/lib/formato';
+import { interpretarCategoriaProducto } from '../src/lib/inventario';
 import { construirLineasVenta, resolverStockEdicion } from '../src/lib/reglas-venta';
 import { calcularVencimientoSeparado, validarMontoAbono } from '../src/lib/separados';
 
@@ -20,6 +21,31 @@ test('normalizarCedula deja solo dígitos', () => {
   assert.equal(normalizarCedula('  C.C. 1.020.304.050 '), '1020304050');
   assert.equal(normalizarCedula('abc-123'), '123');
   assert.equal(normalizarCedula('sin numeros'), '');
+});
+
+test('interpretarCategoriaProducto acepta categoría existente o nueva válida', () => {
+  assert.deepEqual(interpretarCategoriaProducto('12', ''), {
+    ok: true,
+    categoria: { tipo: 'existente', id: 12 },
+  });
+  assert.deepEqual(interpretarCategoriaProducto('nueva', '  Bolsos de cuero  '), {
+    ok: true,
+    categoria: { tipo: 'nueva', nombre: 'Bolsos de cuero' },
+  });
+
+  const vacia = interpretarCategoriaProducto('nueva', '   ');
+  assert.equal(vacia.ok, false);
+  if (!vacia.ok) assert.match(vacia.errores.categoriaNueva ?? '', /Ingresa el nombre/);
+
+  const larga = interpretarCategoriaProducto('nueva', 'a'.repeat(101));
+  assert.equal(larga.ok, false);
+  if (!larga.ok) assert.match(larga.errores.categoriaNueva ?? '', /demasiado largo/);
+
+  for (const invalida of ['', '0', 'abc', '-4', '99999999999']) {
+    const resultado = interpretarCategoriaProducto(invalida, '');
+    assert.equal(resultado.ok, false);
+    if (!resultado.ok) assert.match(resultado.errores.categoriaId ?? '', /categoría válida/);
+  }
 });
 
 test('calcularVencimientoSeparado vence a las 23:59:59.999 de Bogotá del día 30', () => {

@@ -51,6 +51,8 @@ export function ModalProducto({
   const [codigo, setCodigo] = useState(producto?.codigo ?? '');
   const [nombre, setNombre] = useState(producto?.nombre ?? '');
   const [categoriaId, setCategoriaId] = useState(producto ? String(producto.categoriaId) : '');
+  const [creandoCategoria, setCreandoCategoria] = useState(false);
+  const [categoriaNueva, setCategoriaNueva] = useState('');
   const [proveedorValor, setProveedorValor] = useState(
     producto?.proveedorId ? String(producto.proveedorId) : '',
   );
@@ -344,8 +346,12 @@ export function ModalProducto({
                   name="categoriaId"
                   value={categoriaId}
                   onChange={(evento) => {
-                    setCategoriaId(evento.target.value);
+                    const valor = evento.target.value;
+                    setCategoriaId(valor);
+                    setCreandoCategoria(valor === 'nueva');
+                    if (valor !== 'nueva') setCategoriaNueva('');
                     limpiarError('categoriaId');
+                    limpiarError('categoriaNueva');
                   }}
                   aria-invalid={errores.categoriaId ? true : undefined}
                   aria-describedby={errores.categoriaId ? 'producto-categoria-error' : undefined}
@@ -361,8 +367,46 @@ export function ModalProducto({
                       {categoria.nombre}
                     </option>
                   ))}
+                  <option value="nueva" className="text-tinta">
+                    Otra categoría…
+                  </option>
                 </select>
                 <ErrorCampo id="producto-categoria-error" mensaje={errores.categoriaId} />
+
+                {creandoCategoria ? (
+                  <div className="mt-3">
+                    <label
+                      htmlFor="producto-categoria-nueva"
+                      className="mb-1.5 block text-xs font-medium text-tinta"
+                    >
+                      Nombre de la nueva categoría *
+                    </label>
+                    <input
+                      id="producto-categoria-nueva"
+                      name="categoriaNueva"
+                      type="text"
+                      autoComplete="off"
+                      maxLength={100}
+                      value={categoriaNueva}
+                      onChange={(evento) => {
+                        setCategoriaNueva(evento.target.value);
+                        limpiarError('categoriaNueva');
+                      }}
+                      placeholder="Ej. Bolsos de cuero"
+                      aria-invalid={errores.categoriaNueva ? true : undefined}
+                      aria-describedby={
+                        errores.categoriaNueva ? 'producto-categoria-nueva-error' : undefined
+                      }
+                      className={`${CLASES_INPUT} ${
+                        errores.categoriaNueva ? 'border-peligro' : 'border-borde'
+                      }`}
+                    />
+                    <ErrorCampo
+                      id="producto-categoria-nueva-error"
+                      mensaje={errores.categoriaNueva}
+                    />
+                  </div>
+                ) : null}
               </div>
 
               <div className="mt-4">

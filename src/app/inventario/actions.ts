@@ -1,11 +1,12 @@
 'use server';
 
-import { and, eq, ne } from 'drizzle-orm';
+import { and, eq, ne, sql } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { db } from '@/db';
 import { categoriasProducto, productos, proveedores } from '@/db/schema';
 import { eliminarFotoProducto, guardarFotoProducto } from '@/lib/imagenes';
+import { interpretarCategoriaProducto } from '@/lib/inventario';
 import { esquemaProveedor } from '@/lib/proveedores-esquema';
 import { resolverStockEdicion } from '@/lib/reglas-venta';
 
@@ -15,6 +16,7 @@ export type ErroresProducto = {
   codigo?: string;
   nombre?: string;
   categoriaId?: string;
+  categoriaNueva?: string;
   proveedorId?: string;
   costo?: string;
   precioVenta?: string;
@@ -59,7 +61,8 @@ const camposProducto = {
     .trim()
     .min(1, 'Ingresa el nombre del producto.')
     .max(150, 'El nombre es demasiado largo.'),
-  categoriaId: idPositivo('Selecciona una categoría válida.'),
+  categoriaId: z.string().trim(),
+  categoriaNueva: z.string().trim(),
   proveedor: z.string().trim().max(30),
   costo: enteroNoNegativo('Ingresa el costo en pesos enteros.'),
   precioVenta: enteroNoNegativo('Ingresa el precio de venta en pesos enteros.').refine(
@@ -113,6 +116,7 @@ function datosProducto(formData: FormData) {
     codigo: textoFormulario(formData.get('codigo')),
     nombre: textoFormulario(formData.get('nombre')),
     categoriaId: textoFormulario(formData.get('categoriaId')),
+    categoriaNueva: textoFormulario(formData.get('categoriaNueva')),
     proveedor: textoFormulario(formData.get('proveedor')),
     costo: textoFormulario(formData.get('costo')),
     precioVenta: textoFormulario(formData.get('precioVenta')),
@@ -161,6 +165,41 @@ function proveedorIdValido(valor: string): number | null | 'invalido' {
   return Number.isSafeInteger(numero) && numero > 0 && numero <= MAX_ENTERO ? numero : 'invalido';
 }
 
+type Transaccion = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+async function categoriaExiste(tx: Transaccion, id: number) {
+  const [categoria] = await tx
+    .select({ id: categoriasProducto.id })
+    .from(categoriasProducto)
+    .where(eq(categoriasProducto.id, id))
+    .limit(1);
+  return Boolean(categoria);
+}
+
+async function obtenerOCrearCategoria(tx: Transaccion, nombre: string): Promise<number | null> {
+  const busqueda = sql`lower(${categoriasProducto.nombre}) = lower(${nombre})`;
+  const [existente] = await tx
+    .select({ id: categoriasProducto.id })
+    .from(categoriasProducto)
+    .where(busqueda)
+    .limit(1);
+  if (existente) return existente.id;
+
+  const [creada] = await tx
+    .insert(categoriasProducto)
+    .values({ nombre })
+    .onConflictDoNothing({ target: categoriasProducto.nombre })
+    .returning({ id: categoriasProducto.id });
+  if (creada) return creada.id;
+
+  const [porNombre] = await tx
+    .select({ id: categoriasProducto.id })
+    .from(categoriasProducto)
+    .where(busqueda)
+    .limit(1);
+  return porNombre?.id ?? null;
+}
+
 export async function crearProducto(formData: FormData): Promise<ResultadoProducto> {
   const resultado = esquemaCrear.safeParse(datosProducto(formData));
   if (!resultado.success) {
@@ -171,6 +210,15 @@ export async function crearProducto(formData: FormData): Promise<ResultadoProduc
   }
 
   const datos = resultado.data;
+  const categoriaInterpretada = interpretarCategoriaProducto(
+    datos.categoriaId,
+    datos.categoriaNueva,
+  );
+  if (!categoriaInterpretada.ok) {
+    return { ok: false, errores: categoriaInterpretada.errores };
+  }
+  const categoriaSolicitada = categoriaInterpretada.categoria;
+
   const proveedorId = datos.proveedor === 'nuevo' ? null : proveedorIdValido(datos.proveedor);
   if (proveedorId === 'invalido') {
     return { ok: false, errores: { proveedorId: 'Selecciona un proveedor válido.' } };
@@ -215,12 +263,10 @@ export async function crearProducto(formData: FormData): Promise<ResultadoProduc
         };
       }
 
-      const [categoria] = await tx
-        .select({ id: categoriasProducto.id })
-        .from(categoriasProducto)
-        .where(eq(categoriasProducto.id, datos.categoriaId))
-        .limit(1);
-      if (!categoria) {
+      if (
+        categoriaSolicitada.tipo === 'existente' &&
+        !(await categoriaExiste(tx, categoriaSolicitada.id))
+      ) {
         return {
           ok: false as const,
           errores: { categoriaId: 'Selecciona una categoría válida.' },
@@ -228,18 +274,7 @@ export async function crearProducto(formData: FormData): Promise<ResultadoProduc
       }
 
       let proveedorFinal = proveedorId;
-      if (proveedorNuevo) {
-        const [creado] = await tx
-          .insert(proveedores)
-          .values({
-            nombre: proveedorNuevo.nombre,
-            telefono: proveedorNuevo.telefono || null,
-            correo: proveedorNuevo.correo || null,
-            direccion: proveedorNuevo.direccion || null,
-          })
-          .returning({ id: proveedores.id });
-        proveedorFinal = creado.id;
-      } else if (proveedorFinal !== null) {
+      if (!proveedorNuevo && proveedorFinal !== null) {
         const [proveedor] = await tx
           .select({ id: proveedores.id, activo: proveedores.activo })
           .from(proveedores)
@@ -253,11 +288,35 @@ export async function crearProducto(formData: FormData): Promise<ResultadoProduc
         }
       }
 
+      const categoriaId =
+        categoriaSolicitada.tipo === 'existente'
+          ? categoriaSolicitada.id
+          : await obtenerOCrearCategoria(tx, categoriaSolicitada.nombre);
+      if (categoriaId === null) {
+        return {
+          ok: false as const,
+          errores: { categoriaNueva: 'No se pudo crear la categoría. Intenta de nuevo.' },
+        };
+      }
+
+      if (proveedorNuevo) {
+        const [creado] = await tx
+          .insert(proveedores)
+          .values({
+            nombre: proveedorNuevo.nombre,
+            telefono: proveedorNuevo.telefono || null,
+            correo: proveedorNuevo.correo || null,
+            direccion: proveedorNuevo.direccion || null,
+          })
+          .returning({ id: proveedores.id });
+        proveedorFinal = creado.id;
+      }
+
       await tx.insert(productos).values({
         codigo: datos.codigo,
         nombre: datos.nombre,
         fotoUrl,
-        categoriaId: datos.categoriaId,
+        categoriaId,
         proveedorId: proveedorFinal,
         costo: datos.costo,
         precioVenta: datos.precioVenta,
@@ -299,6 +358,15 @@ export async function actualizarProducto(formData: FormData): Promise<ResultadoP
   }
 
   const datos = resultado.data;
+  const categoriaInterpretada = interpretarCategoriaProducto(
+    datos.categoriaId,
+    datos.categoriaNueva,
+  );
+  if (!categoriaInterpretada.ok) {
+    return { ok: false, errores: categoriaInterpretada.errores };
+  }
+  const categoriaSolicitada = categoriaInterpretada.categoria;
+
   const proveedorId = datos.proveedor === 'nuevo' ? null : proveedorIdValido(datos.proveedor);
   if (proveedorId === 'invalido') {
     return { ok: false, errores: { proveedorId: 'Selecciona un proveedor válido.' } };
@@ -362,12 +430,10 @@ export async function actualizarProducto(formData: FormData): Promise<ResultadoP
         };
       }
 
-      const [categoria] = await tx
-        .select({ id: categoriasProducto.id })
-        .from(categoriasProducto)
-        .where(eq(categoriasProducto.id, datos.categoriaId))
-        .limit(1);
-      if (!categoria) {
+      if (
+        categoriaSolicitada.tipo === 'existente' &&
+        !(await categoriaExiste(tx, categoriaSolicitada.id))
+      ) {
         return {
           ok: false as const,
           errores: { categoriaId: 'Selecciona una categoría válida.' },
@@ -375,18 +441,7 @@ export async function actualizarProducto(formData: FormData): Promise<ResultadoP
       }
 
       let proveedorFinal = proveedorId;
-      if (proveedorNuevo) {
-        const [creado] = await tx
-          .insert(proveedores)
-          .values({
-            nombre: proveedorNuevo.nombre,
-            telefono: proveedorNuevo.telefono || null,
-            correo: proveedorNuevo.correo || null,
-            direccion: proveedorNuevo.direccion || null,
-          })
-          .returning({ id: proveedores.id });
-        proveedorFinal = creado.id;
-      } else if (proveedorFinal !== null) {
+      if (!proveedorNuevo && proveedorFinal !== null) {
         const [proveedor] = await tx
           .select({ id: proveedores.id, activo: proveedores.activo })
           .from(proveedores)
@@ -409,6 +464,30 @@ export async function actualizarProducto(formData: FormData): Promise<ResultadoP
         return { ok: false as const, error: resultadoStock.error };
       }
 
+      const categoriaId =
+        categoriaSolicitada.tipo === 'existente'
+          ? categoriaSolicitada.id
+          : await obtenerOCrearCategoria(tx, categoriaSolicitada.nombre);
+      if (categoriaId === null) {
+        return {
+          ok: false as const,
+          errores: { categoriaNueva: 'No se pudo crear la categoría. Intenta de nuevo.' },
+        };
+      }
+
+      if (proveedorNuevo) {
+        const [creado] = await tx
+          .insert(proveedores)
+          .values({
+            nombre: proveedorNuevo.nombre,
+            telefono: proveedorNuevo.telefono || null,
+            correo: proveedorNuevo.correo || null,
+            direccion: proveedorNuevo.direccion || null,
+          })
+          .returning({ id: proveedores.id });
+        proveedorFinal = creado.id;
+      }
+
       fotoAnterior = existente.fotoUrl;
       fotoFinal = fotoNuevaUrl ?? (quitarFoto ? null : existente.fotoUrl);
 
@@ -418,7 +497,7 @@ export async function actualizarProducto(formData: FormData): Promise<ResultadoP
           codigo: datos.codigo,
           nombre: datos.nombre,
           fotoUrl: fotoFinal,
-          categoriaId: datos.categoriaId,
+          categoriaId,
           proveedorId: proveedorFinal,
           costo: datos.costo,
           precioVenta: datos.precioVenta,

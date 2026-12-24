@@ -8,12 +8,42 @@ import { EstadoVacio } from '@/components/ui/EstadoVacio';
 import {
   ETIQUETA_ESTADO_STOCK,
   estadoStock,
+  type CursorInventario,
+  type FiltroEstadoInventario,
+  type PaginaInventario,
   type ProductoInventario,
 } from '@/lib/inventario';
 import { formatearCOP } from '@/lib/formato';
 import type { CategoriaProducto } from '@/lib/productos';
 import type { ProveedorOpcion } from '@/lib/proveedores';
 import { ModalProducto } from './ModalProducto';
+
+function parametrosPagina(
+  filtro: { texto: string; categoriaId?: number; estado: FiltroEstadoInventario },
+  cursor: CursorInventario | null,
+) {
+  const params = new URLSearchParams();
+  if (filtro.texto) params.set('q', filtro.texto);
+  if (filtro.categoriaId !== undefined) params.set('categoria', String(filtro.categoriaId));
+  if (filtro.estado) params.set('estado', filtro.estado);
+  if (cursor) {
+    params.set('cursorNombre', cursor.nombre);
+    params.set('cursorId', String(cursor.id));
+  }
+  return params;
+}
+
+async function solicitarPagina(
+  filtro: { texto: string; categoriaId?: number; estado: FiltroEstadoInventario },
+  cursor: CursorInventario | null,
+) {
+  const respuesta = await fetch(`/api/inventario?${parametrosPagina(filtro, cursor).toString()}`);
+  const datos = (await respuesta.json()) as PaginaInventario | { error?: string };
+  if (!respuesta.ok || !('productos' in datos) || !Array.isArray(datos.productos)) {
+    throw new Error('No se pudieron cargar los productos.');
+  }
+  return datos;
+}
 
 const COLUMNAS =
   'xl:grid xl:grid-cols-[44px_minmax(74px,0.65fr)_minmax(130px,1.8fr)_minmax(96px,1fr)_minmax(80px,0.75fr)_minmax(92px,0.85fr)_44px_40px_minmax(86px,0.9fr)_112px] xl:items-center xl:gap-x-3';
@@ -38,21 +68,77 @@ function IconoFoto() {
 }
 
 export function TablaInventario({
-  filas,
+  filtro,
+  filasIniciales,
+  cursorInicial,
   categorias,
   proveedores,
 }: {
-  filas: ProductoInventario[];
+  filtro: { texto: string; categoriaId?: number; estado: FiltroEstadoInventario };
+  filasIniciales: ProductoInventario[];
+  cursorInicial: CursorInventario | null;
   categorias: CategoriaProducto[];
   proveedores: ProveedorOpcion[];
 }) {
   const router = useRouter();
+  const [productos, setProductos] = useState(filasIniciales);
+  const [cursor, setCursor] = useState(cursorInicial);
+  const [cargandoMas, setCargandoMas] = useState(false);
+  const [errorCarga, setErrorCarga] = useState<string | null>(null);
   const [productoEditando, setProductoEditando] = useState<ProductoInventario | null>(null);
   const [productoDesactivar, setProductoDesactivar] = useState<ProductoInventario | null>(null);
   const [errorGlobal, setErrorGlobal] = useState<string | null>(null);
   const [errorDialogo, setErrorDialogo] = useState<string | null>(null);
   const [pendiente, startTransition] = useTransition();
   const dialogoRef = useRef<HTMLDialogElement>(null);
+  const cargandoRef = useRef(false);
+  const centinelaRef = useRef<HTMLDivElement>(null);
+
+  const [inicialesPrevias, setInicialesPrevias] = useState(filasIniciales);
+  if (inicialesPrevias !== filasIniciales) {
+    setInicialesPrevias(filasIniciales);
+    setProductos(filasIniciales);
+    setCursor(cursorInicial);
+    setErrorCarga(null);
+  }
+
+  async function cargarMas() {
+    if (!cursor || cargandoRef.current) return;
+
+    cargandoRef.current = true;
+    setCargandoMas(true);
+    setErrorCarga(null);
+
+    try {
+      const datos = await solicitarPagina(filtro, cursor);
+      setProductos((previos) => [...previos, ...datos.productos]);
+      setCursor(datos.siguienteCursor);
+    } catch {
+      setErrorCarga('No se pudieron cargar más productos. Intenta de nuevo.');
+    } finally {
+      cargandoRef.current = false;
+      setCargandoMas(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!cursor || errorCarga) return;
+    const nodo = centinelaRef.current;
+    if (!nodo) return;
+
+    const observador = new IntersectionObserver(
+      (entradas) => {
+        if (entradas.some((entrada) => entrada.isIntersecting)) {
+          void cargarMas();
+        }
+      },
+      { rootMargin: '300px 0px' },
+    );
+
+    observador.observe(nodo);
+    return () => observador.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- cargarMas usa el cursor y el filtro actuales
+  }, [cursor, errorCarga, filtro]);
 
   useEffect(() => {
     const dialogo = dialogoRef.current;
@@ -102,7 +188,7 @@ export function TablaInventario({
     });
   }
 
-  if (filas.length === 0) {
+  if (productos.length === 0) {
     return (
       <div className="rounded-2xl border border-borde bg-superficie p-4 shadow-[var(--sombra-card)]">
         <EstadoVacio>No hay productos que coincidan con los filtros seleccionados.</EstadoVacio>
@@ -201,7 +287,7 @@ export function TablaInventario({
         </div>
 
         <ul className="divide-y divide-borde/70">
-          {filas.map((producto) => {
+          {productos.map((producto) => {
             const estado = estadoStock(producto.stock, producto.stockMinimo);
             const varianteEstado = !producto.activo
               ? 'neutro'
@@ -326,6 +412,31 @@ export function TablaInventario({
           })}
         </ul>
       </div>
+
+      {cursor ? (
+        <div ref={centinelaRef} className="mt-4 flex min-h-10 items-center justify-center">
+          {errorCarga ? (
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <p role="alert" className="text-sm text-peligro">
+                {errorCarga}
+              </p>
+              <button
+                type="button"
+                onClick={() => void cargarMas()}
+                className="rounded-xl border border-borde bg-superficie px-3.5 py-2 text-sm font-medium text-tinta transition-colors hover:bg-fondo"
+              >
+                Reintentar
+              </button>
+            </div>
+          ) : (
+            <span className="text-xs text-tinta-suave">
+              {cargandoMas
+                ? 'Cargando más productos…'
+                : 'Desplázate para cargar más productos'}
+            </span>
+          )}
+        </div>
+      ) : null}
 
       <dialog
         ref={dialogoRef}

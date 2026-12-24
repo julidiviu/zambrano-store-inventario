@@ -4,11 +4,8 @@ import { BotonNuevoProducto } from '@/components/inventario/BotonNuevoProducto';
 import { FiltrosInventario } from '@/components/inventario/FiltrosInventario';
 import { TablaInventario } from '@/components/inventario/TablaInventario';
 import { formatearCOP } from '@/lib/formato';
-import {
-  calcularResumenInventario,
-  esFiltroEstadoInventario,
-} from '@/lib/inventario';
-import { listarInventario } from '@/lib/inventario-datos';
+import { esFiltroEstadoInventario } from '@/lib/inventario';
+import { listarInventario, obtenerResumenInventario } from '@/lib/inventario-datos';
 import { listarCategorias } from '@/lib/productos';
 import { listarProveedores } from '@/lib/proveedores-datos';
 
@@ -47,8 +44,12 @@ export default async function InventarioPage({
       ? categorias.find((categoria) => categoria.id === Number(categoriaParam))?.id
       : undefined;
 
-  const filas = await listarInventario({ texto, categoriaId, estado });
-  const resumen = calcularResumenInventario(filas);
+  const filtro = { texto, categoriaId, estado };
+  const [pagina, resumen] = await Promise.all([
+    listarInventario(filtro),
+    obtenerResumenInventario(filtro),
+  ]);
+  const filas = pagina.productos;
 
   return (
     <div>
@@ -71,7 +72,10 @@ export default async function InventarioPage({
 
       <div className="mt-4">
         <TablaInventario
-          filas={filas}
+          key={`inventario:${texto}:${categoriaId ?? ''}:${estado}`}
+          filtro={filtro}
+          filasIniciales={filas}
+          cursorInicial={pagina.siguienteCursor}
           categorias={categorias}
           proveedores={proveedores}
         />

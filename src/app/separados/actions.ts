@@ -13,14 +13,14 @@ import {
   separados,
   sesionesCaja,
 } from '@/db/schema';
+import { normalizarCedula } from '@/lib/formato';
+import { construirLineasVenta, type ItemVentaEntrada } from '@/lib/reglas-venta';
 import { calcularVencimientoSeparado } from '@/lib/separados';
 
 const MAX_ENTERO = 2_147_483_647;
 
-export type ItemSeparadoEntrada = {
-  productoId: number;
-  cantidad: number;
-};
+export type { ItemVentaEntrada };
+export type ItemSeparadoEntrada = ItemVentaEntrada;
 
 export type DatosSeparado = {
   items: ItemSeparadoEntrada[];
@@ -58,7 +58,16 @@ const esquemaSeparado = z.object({
       (items) => new Set(items.map((item) => item.productoId)).size === items.length,
       'El separado contiene productos repetidos.',
     ),
-  cedula: z.string().trim().max(50, 'La cédula es demasiado larga.'),
+  cedula: z
+    .string()
+    .trim()
+    .max(50, 'La cédula es demasiado larga.')
+    .superRefine((valor, ctx) => {
+      if (valor && normalizarCedula(valor) === '') {
+        ctx.addIssue({ code: 'custom', message: 'Ingresa una cédula válida.' });
+      }
+    })
+    .transform(normalizarCedula),
   nombre: z.string().trim().max(150, 'El nombre es demasiado largo.'),
   telefono: z.string().trim().max(50, 'El teléfono es demasiado largo.'),
   correo: z.string().trim().max(150, 'El correo es demasiado largo.'),
@@ -133,38 +142,17 @@ export async function registrarSeparado(datos: DatosSeparado): Promise<Resultado
         .orderBy(asc(productos.id))
         .for('update');
 
-      const productosPorId = new Map(filas.map((fila) => [fila.id, fila]));
-      let subtotal = 0;
-
-      const lineas = items.map((item) => {
-        const producto = productosPorId.get(item.productoId);
-        if (!producto || !producto.activo) {
-          throw new SeparadoRechazado(
-            'Uno de los productos ya no está disponible. Actualiza el catálogo.',
-          );
-        }
-        if (producto.stock < item.cantidad) {
-          throw new SeparadoRechazado(
-            `No hay stock suficiente de ${producto.nombre}. Disponible: ${producto.stock}.`,
-          );
-        }
-
-        const subtotalLinea = producto.precioVenta * item.cantidad;
-        subtotal += subtotalLinea;
-
-        return {
-          productoId: producto.id,
-          nombre: producto.nombre,
-          cantidad: item.cantidad,
-          precioUnitario: producto.precioVenta,
-          costoUnitario: producto.costo,
-          subtotal: subtotalLinea,
-        };
-      });
-
-      if (!Number.isSafeInteger(subtotal) || subtotal > MAX_ENTERO) {
-        throw new SeparadoRechazado('El total del separado es demasiado alto.');
+      const resultadoLineas = construirLineasVenta(
+        items,
+        filas,
+        MAX_ENTERO,
+        'El total del separado es demasiado alto.',
+      );
+      if (!resultadoLineas.ok) {
+        throw new SeparadoRechazado(resultadoLineas.error);
       }
+      const { lineas, subtotal } = resultadoLineas;
+
       if (descuento > subtotal) {
         throw new SeparadoRechazado('El descuento no puede superar el subtotal.');
       }

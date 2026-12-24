@@ -3,7 +3,7 @@ import { connection } from 'next/server';
 import { FiltrosClientes } from '@/components/clientes/FiltrosClientes';
 import { TablaClientes } from '@/components/clientes/TablaClientes';
 import { esOrdenClientes, type OrdenClientes } from '@/lib/clientes';
-import { listarClientesTabla } from '@/lib/clientes-datos';
+import { contarClientes, listarClientesTabla } from '@/lib/clientes-datos';
 
 export const metadata: Metadata = {
   title: 'Clientes',
@@ -29,7 +29,12 @@ export default async function ClientesPage({
   const ordenParam = primerValor(params.orden);
   const orden: OrdenClientes = esOrdenClientes(ordenParam) ? ordenParam : 'ALFABETICO';
 
-  const filas = await listarClientesTabla({ texto, orden });
+  const filtro = { texto, orden };
+  const [pagina, total] = await Promise.all([
+    listarClientesTabla(filtro),
+    contarClientes({ texto }),
+  ]);
+  const filas = pagina.clientes;
   const mensajeVacio = texto
     ? 'No hay clientes que coincidan con la búsqueda.'
     : 'No hay clientes registrados.';
@@ -48,11 +53,17 @@ export default async function ClientesPage({
       <FiltrosClientes textoInicial={texto} orden={orden} />
 
       <div className="mt-4">
-        <TablaClientes filas={filas} mensajeVacio={mensajeVacio} />
+        <TablaClientes
+          key={`clientes:${texto}:${orden}`}
+          filtro={filtro}
+          filasIniciales={filas}
+          cursorInicial={pagina.siguienteCursor}
+          mensajeVacio={mensajeVacio}
+        />
       </div>
 
       <p className="mt-3 px-1 text-xs text-tinta-suave">
-        {filas.length} {filas.length === 1 ? 'cliente' : 'clientes'}
+        {total} {total === 1 ? 'cliente' : 'clientes'}
       </p>
     </div>
   );

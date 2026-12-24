@@ -54,103 +54,178 @@ export type ResumenProductosVendidos = {
   menos: ProductoVendido[];
 };
 
+export type EstadisticasInicio = {
+  resumenHoy: ResumenVentasHoy;
+  ventasPorHora: SerieVentas;
+  ventasSemana: SerieVentas;
+  productosVendidos: ResumenProductosVendidos;
+};
+
 // Un separado PAGADO cuenta como una venta por su total completo en la fecha/hora de su último abono.
-const CTE_SEPARADOS_PAGADOS = sql`
-  separados_pagados AS (
-    SELECT s.id,
-           s.total,
-           MAX(a.fecha) AS fecha_pago
-    FROM separados s
-    JOIN abonos_separado a ON a.separado_id = s.id
-    WHERE s.estado = 'PAGADO'
-    GROUP BY s.id, s.total
-  )
-`;
-
-const CTE_VENTAS_EFECTIVAS = sql`
-  ${CTE_SEPARADOS_PAGADOS},
-  ventas_efectivas AS (
-    SELECT v.fecha, v.total
-    FROM ventas v
-    UNION ALL
-    SELECT sp.fecha_pago AS fecha, sp.total
-    FROM separados_pagados sp
-  )
-`;
-
-export async function obtenerResumenVentasHoy(): Promise<ResumenVentasHoy> {
-  const filas = await db.execute<{ total: number; transacciones: number }>(sql`
-    WITH ${CTE_VENTAS_EFECTIVAS}
-    SELECT COALESCE(SUM(ve.total), 0)::int AS total,
-           COUNT(*)::int AS transacciones
-    FROM ventas_efectivas ve
-    WHERE (ve.fecha AT TIME ZONE 'America/Bogota')::date = (now() AT TIME ZONE 'America/Bogota')::date
+export async function obtenerEstadisticasInicio(): Promise<EstadisticasInicio> {
+  const filas = await db.execute<{
+    hoy: { total: number; transacciones: number } | null;
+    por_hora: { hora: number; total: number }[];
+    ultimos_7: { dia: string; total: number }[];
+    productos_30d: ProductoVendido[];
+  }>(sql`
+    WITH separados_pagados AS (
+           SELECT s.id,
+                  s.total,
+                  MAX(a.fecha) AS fecha_pago
+           FROM separados s
+           JOIN abonos_separado a ON a.separado_id = s.id
+           WHERE s.estado = 'PAGADO'
+           GROUP BY s.id, s.total
+         ),
+         ventas_efectivas AS (
+           SELECT v.fecha, v.total
+           FROM ventas v
+           UNION ALL
+           SELECT sp.fecha_pago AS fecha, sp.total
+           FROM separados_pagados sp
+         ),
+         hoy AS (
+           SELECT COALESCE(SUM(ve.total), 0)::int AS total,
+                  COUNT(*)::int AS transacciones
+           FROM ventas_efectivas ve
+           WHERE (ve.fecha AT TIME ZONE 'America/Bogota')::date =
+                 (now() AT TIME ZONE 'America/Bogota')::date
+         ),
+         por_hora AS (
+           SELECT EXTRACT(HOUR FROM (ve.fecha AT TIME ZONE 'America/Bogota'))::int AS hora,
+                  COALESCE(SUM(ve.total), 0)::int AS total
+           FROM ventas_efectivas ve
+           WHERE (ve.fecha AT TIME ZONE 'America/Bogota')::date =
+                 (now() AT TIME ZONE 'America/Bogota')::date
+           GROUP BY 1
+           ORDER BY 1
+         ),
+         dias AS (
+           SELECT generate_series(
+             (now() AT TIME ZONE 'America/Bogota')::date - 6,
+             (now() AT TIME ZONE 'America/Bogota')::date,
+             interval '1 day'
+           )::date AS dia
+         ),
+         ultimos_7 AS (
+           SELECT TO_CHAR(d.dia, 'YYYY-MM-DD') AS dia,
+                  COALESCE(SUM(ve.total), 0)::int AS total
+           FROM dias d
+           LEFT JOIN ventas_efectivas ve
+             ON (ve.fecha AT TIME ZONE 'America/Bogota')::date = d.dia
+           GROUP BY d.dia
+           ORDER BY d.dia
+         ),
+         movimientos_30d AS (
+           SELECT dv.producto_id, dv.cantidad, dv.subtotal
+           FROM detalle_ventas dv
+           JOIN ventas v ON v.id = dv.venta_id
+           WHERE (v.fecha AT TIME ZONE 'America/Bogota')
+                 >= (now() AT TIME ZONE 'America/Bogota') - interval '30 days'
+           UNION ALL
+           SELECT ds.producto_id, ds.cantidad, ds.subtotal
+           FROM separados_pagados sp
+           JOIN detalle_separados ds ON ds.separado_id = sp.id
+           WHERE (sp.fecha_pago AT TIME ZONE 'America/Bogota')
+                 >= (now() AT TIME ZONE 'America/Bogota') - interval '30 days'
+         ),
+         ventas_30d AS (
+           SELECT m.producto_id,
+                  SUM(m.cantidad)::int AS unidades,
+                  SUM(m.subtotal)::int AS ingresos
+           FROM movimientos_30d m
+           GROUP BY m.producto_id
+         ),
+         productos_30d AS (
+           SELECT p.id,
+                  p.codigo,
+                  p.nombre,
+                  cp.nombre AS categoria,
+                  COALESCE(v.unidades, 0)::int AS unidades,
+                  COALESCE(v.ingresos, 0)::int AS ingresos
+           FROM productos p
+           JOIN categorias_producto cp ON cp.id = p.categoria_id
+           LEFT JOIN ventas_30d v ON v.producto_id = p.id
+         )
+    SELECT
+      (SELECT jsonb_build_object('total', total, 'transacciones', transacciones) FROM hoy) AS hoy,
+      COALESCE(
+        (SELECT jsonb_agg(jsonb_build_object('hora', hora, 'total', total) ORDER BY hora) FROM por_hora),
+        '[]'::jsonb
+      ) AS por_hora,
+      COALESCE(
+        (SELECT jsonb_agg(jsonb_build_object('dia', dia, 'total', total) ORDER BY dia) FROM ultimos_7),
+        '[]'::jsonb
+      ) AS ultimos_7,
+      COALESCE(
+        (SELECT jsonb_agg(to_jsonb(p) ORDER BY p.unidades DESC, p.ingresos DESC, p.nombre ASC) FROM productos_30d p),
+        '[]'::jsonb
+      ) AS productos_30d
   `);
-  const fila = filas[0];
-  const total = Number(fila?.total ?? 0);
-  const transacciones = Number(fila?.transacciones ?? 0);
 
-  return {
+  const fila = filas[0];
+  const hoy = fila?.hoy ?? { total: 0, transacciones: 0 };
+  const total = Number(hoy.total ?? 0);
+  const transacciones = Number(hoy.transacciones ?? 0);
+  const resumenHoy: ResumenVentasHoy = {
     total,
     transacciones,
     ticketPromedio: transacciones > 0 ? Math.round(total / transacciones) : 0,
   };
-}
 
-export async function obtenerVentasPorHoraHoy(): Promise<SerieVentas> {
-  const filas = await db.execute<{ hora: number; total: number }>(sql`
-    WITH ${CTE_VENTAS_EFECTIVAS}
-    SELECT EXTRACT(HOUR FROM (ve.fecha AT TIME ZONE 'America/Bogota'))::int AS hora,
-           COALESCE(SUM(ve.total), 0)::int AS total
-    FROM ventas_efectivas ve
-    WHERE (ve.fecha AT TIME ZONE 'America/Bogota')::date = (now() AT TIME ZONE 'America/Bogota')::date
-    GROUP BY 1
-    ORDER BY 1
-  `);
-
-  const totalesPorHora = new Map(filas.map((f) => [Number(f.hora), Number(f.total)]));
+  const filasHora = Array.isArray(fila?.por_hora) ? fila.por_hora : [];
+  const totalesPorHora = new Map(filasHora.map((f) => [Number(f.hora), Number(f.total)]));
   const horasConDatos = [...totalesPorHora.keys()];
   const horaInicio = horasConDatos.length > 0 ? Math.min(8, ...horasConDatos) : 8;
   const horaFin = horasConDatos.length > 0 ? Math.max(21, ...horasConDatos) : 21;
-
-  const puntos: PuntoGrafica[] = [];
+  const puntosHora: PuntoGrafica[] = [];
   for (let hora = horaInicio; hora <= horaFin; hora++) {
-    puntos.push({
+    puntosHora.push({
       etiqueta: `${hora}h`,
       valor: totalesPorHora.get(hora) ?? 0,
       detalle: `${hora}:00 a ${hora}:59`,
     });
   }
+  const ventasPorHora: SerieVentas = { puntos: puntosHora, hayVentas: filasHora.length > 0 };
 
-  return { puntos, hayVentas: filas.length > 0 };
-}
-
-export async function obtenerVentasUltimos7Dias(): Promise<SerieVentas> {
-  const filas = await db.execute<{ dia: string; total: number }>(sql`
-    WITH ${CTE_VENTAS_EFECTIVAS},
-    dias AS (
-      SELECT generate_series(
-        (now() AT TIME ZONE 'America/Bogota')::date - 6,
-        (now() AT TIME ZONE 'America/Bogota')::date,
-        interval '1 day'
-      )::date AS dia
-    )
-    SELECT TO_CHAR(d.dia, 'YYYY-MM-DD') AS dia,
-           COALESCE(SUM(ve.total), 0)::int AS total
-    FROM dias d
-    LEFT JOIN ventas_efectivas ve
-      ON (ve.fecha AT TIME ZONE 'America/Bogota')::date = d.dia
-    GROUP BY d.dia
-    ORDER BY d.dia
-  `);
-
-  const puntos = filas.map((f) => ({
+  const filasDias = Array.isArray(fila?.ultimos_7) ? fila.ultimos_7 : [];
+  const puntosSemana = filasDias.map((f) => ({
     etiqueta: etiquetaDiaSemana(f.dia),
     valor: Number(f.total),
     detalle: f.dia,
   }));
+  const ventasSemana: SerieVentas = {
+    puntos: puntosSemana,
+    hayVentas: puntosSemana.some((p) => p.valor > 0),
+  };
 
-  return { puntos, hayVentas: puntos.some((p) => p.valor > 0) };
+  const filasProductos = Array.isArray(fila?.productos_30d) ? fila.productos_30d : [];
+  const productosOrdenados: ProductoVendido[] = filasProductos.map((f) => ({
+    id: Number(f.id),
+    codigo: f.codigo,
+    nombre: f.nombre,
+    categoria: f.categoria,
+    unidades: Number(f.unidades),
+    ingresos: Number(f.ingresos),
+  }));
+  const hayVentasProductos = productosOrdenados.some((p) => p.unidades > 0);
+  const productosVendidos: ResumenProductosVendidos = !hayVentasProductos
+    ? { hayVentas: false, top: [], menos: [] }
+    : {
+        hayVentas: true,
+        top: productosOrdenados.slice(0, 5),
+        menos: [...productosOrdenados]
+          .sort(
+            (a, b) =>
+              a.unidades - b.unidades ||
+              a.ingresos - b.ingresos ||
+              a.nombre.localeCompare(b.nombre, 'es'),
+          )
+          .slice(0, 5),
+      };
+
+  return { resumenHoy, ventasPorHora, ventasSemana, productosVendidos };
 }
 
 export async function obtenerStockBajo(): Promise<ProductoStockBajo[]> {
@@ -211,61 +286,4 @@ export async function obtenerSeparadosPorVencer(): Promise<SeparadoPorVencer[]> 
   }));
 }
 
-export async function obtenerProductosVendidos30Dias(): Promise<ResumenProductosVendidos> {
-  const filas = await db.execute<ProductoVendido>(sql`
-    WITH ${CTE_SEPARADOS_PAGADOS},
-    movimientos_30d AS (
-      SELECT dv.producto_id, dv.cantidad, dv.subtotal
-      FROM detalle_ventas dv
-      JOIN ventas v ON v.id = dv.venta_id
-      WHERE (v.fecha AT TIME ZONE 'America/Bogota')
-            >= (now() AT TIME ZONE 'America/Bogota') - interval '30 days'
-      UNION ALL
-      SELECT ds.producto_id, ds.cantidad, ds.subtotal
-      FROM separados_pagados sp
-      JOIN detalle_separados ds ON ds.separado_id = sp.id
-      WHERE (sp.fecha_pago AT TIME ZONE 'America/Bogota')
-            >= (now() AT TIME ZONE 'America/Bogota') - interval '30 days'
-    ),
-    ventas_30d AS (
-      SELECT m.producto_id,
-             SUM(m.cantidad)::int AS unidades,
-             SUM(m.subtotal)::int AS ingresos
-      FROM movimientos_30d m
-      GROUP BY m.producto_id
-    )
-    SELECT p.id,
-           p.codigo,
-           p.nombre,
-           cp.nombre AS categoria,
-           COALESCE(v.unidades, 0)::int AS unidades,
-           COALESCE(v.ingresos, 0)::int AS ingresos
-    FROM productos p
-    JOIN categorias_producto cp ON cp.id = p.categoria_id
-    LEFT JOIN ventas_30d v ON v.producto_id = p.id
-    ORDER BY unidades DESC, ingresos DESC, p.nombre ASC
-  `);
 
-  const productosOrdenados: ProductoVendido[] = filas.map((f) => ({
-    id: Number(f.id),
-    codigo: f.codigo,
-    nombre: f.nombre,
-    categoria: f.categoria,
-    unidades: Number(f.unidades),
-    ingresos: Number(f.ingresos),
-  }));
-
-  const hayVentas = productosOrdenados.some((p) => p.unidades > 0);
-  if (!hayVentas) return { hayVentas: false, top: [], menos: [] };
-
-  const menos = [...productosOrdenados]
-    .sort(
-      (a, b) =>
-        a.unidades - b.unidades ||
-        a.ingresos - b.ingresos ||
-        a.nombre.localeCompare(b.nombre, 'es'),
-    )
-    .slice(0, 5);
-
-  return { hayVentas: true, top: productosOrdenados.slice(0, 5), menos };
-}

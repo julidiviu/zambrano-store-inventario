@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { db } from '@/db';
 import { abonosSeparado, METODOS_PAGO, separados, sesionesCaja } from '@/db/schema';
-import { formatearCOP } from '@/lib/formato';
+import { validarMontoAbono } from '@/lib/separados';
 import type { SeparadoHistorial } from '@/lib/historial-separados';
 import { obtenerSeparadoHistorial } from '@/lib/historial-separados-datos';
 
@@ -173,15 +173,9 @@ async function aplicarAbono(
       const monto =
         tipo === 'total' ? saldoActual : (datos as DatosAbonoSeparado).monto;
 
-      if (siguienteAbono === 3 && monto !== saldoActual) {
-        throw new SeparadoRechazado(
-          'El tercer abono debe saldar la totalidad del saldo pendiente.',
-        );
-      }
-      if (monto > saldoActual) {
-        throw new SeparadoRechazado(
-          `El abono no puede superar el saldo pendiente de ${formatearCOP(saldoActual)}.`,
-        );
+      const errorMonto = validarMontoAbono({ siguienteAbono, saldoActual, monto });
+      if (errorMonto) {
+        throw new SeparadoRechazado(errorMonto);
       }
 
       const vencido =

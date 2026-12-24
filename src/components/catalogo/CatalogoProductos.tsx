@@ -1,7 +1,12 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { CategoriaProducto, ProductoCatalogo } from '@/lib/productos';
+import type {
+  CategoriaProducto,
+  CursorCatalogo,
+  PaginaCatalogo,
+  ProductoCatalogo,
+} from '@/lib/productos';
 import { EstadoVacio } from '@/components/ui/EstadoVacio';
 import { FiltroCategorias } from './FiltroCategorias';
 import { TarjetaProducto } from './TarjetaProducto';
@@ -9,6 +14,7 @@ import { TarjetaProducto } from './TarjetaProducto';
 type Props = {
   categorias: CategoriaProducto[];
   productosIniciales: ProductoCatalogo[];
+  cursorInicial: CursorCatalogo | null;
   habilitado: boolean;
   mensajeDeshabilitado: string;
   onAgregar: (producto: ProductoCatalogo) => void;
@@ -18,6 +24,7 @@ type Props = {
 export function CatalogoProductos({
   categorias,
   productosIniciales,
+  cursorInicial,
   habilitado,
   mensajeDeshabilitado,
   onAgregar,
@@ -26,10 +33,14 @@ export function CatalogoProductos({
   const [categoriaSeleccionada, setCategoriaSeleccionada] = useState<number | null>(null);
   const [textoBusqueda, setTextoBusqueda] = useState('');
   const [productos, setProductos] = useState<ProductoCatalogo[]>(productosIniciales);
+  const [cursor, setCursor] = useState<CursorCatalogo | null>(cursorInicial);
   const [cargandoProductos, setCargandoProductos] = useState(false);
   const [errorProductos, setErrorProductos] = useState<string | null>(null);
+  const [cargandoMas, setCargandoMas] = useState(false);
+  const [errorMas, setErrorMas] = useState<string | null>(null);
   const [reintento, setReintento] = useState(0);
   const primeraCargaProductos = useRef(true);
+  const controlMasRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     if (primeraCargaProductos.current) {
@@ -38,9 +49,11 @@ export function CatalogoProductos({
     }
 
     const control = new AbortController();
+    controlMasRef.current?.abort();
     const timer = setTimeout(() => {
       setCargandoProductos(true);
       setErrorProductos(null);
+      setErrorMas(null);
 
       const params = new URLSearchParams();
       if (textoBusqueda.trim()) params.set('q', textoBusqueda.trim());
@@ -51,10 +64,13 @@ export function CatalogoProductos({
       fetch(`/api/productos?${params.toString()}`, { signal: control.signal })
         .then(async (respuesta) => {
           if (!respuesta.ok) throw new Error('Error al buscar productos');
-          return (await respuesta.json()) as { productos: ProductoCatalogo[] };
+          return (await respuesta.json()) as PaginaCatalogo;
         })
         .then((datos) => {
-          if (!control.signal.aborted) setProductos(datos.productos);
+          if (!control.signal.aborted) {
+            setProductos(datos.productos);
+            setCursor(datos.siguienteCursor);
+          }
         })
         .catch(() => {
           if (!control.signal.aborted) {
@@ -69,8 +85,47 @@ export function CatalogoProductos({
     return () => {
       clearTimeout(timer);
       control.abort();
+      controlMasRef.current?.abort();
     };
   }, [textoBusqueda, categoriaSeleccionada, recarga, reintento]);
+
+  async function cargarMas() {
+    if (!cursor || cargandoMas) return;
+
+    controlMasRef.current?.abort();
+    const control = new AbortController();
+    controlMasRef.current = control;
+    setCargandoMas(true);
+    setErrorMas(null);
+
+    try {
+      const params = new URLSearchParams();
+      if (textoBusqueda.trim()) params.set('q', textoBusqueda.trim());
+      if (categoriaSeleccionada !== null) {
+        params.set('categoria', String(categoriaSeleccionada));
+      }
+      params.set('cursorNombre', cursor.nombre);
+      params.set('cursorId', String(cursor.id));
+
+      const respuesta = await fetch(`/api/productos?${params.toString()}`, {
+        signal: control.signal,
+      });
+      if (!respuesta.ok) throw new Error('Error al buscar productos');
+      const datos = (await respuesta.json()) as PaginaCatalogo;
+      if (control.signal.aborted) return;
+      setProductos((previos) => [...previos, ...datos.productos]);
+      setCursor(datos.siguienteCursor);
+    } catch (error) {
+      if ((error as { name?: string } | null)?.name !== 'AbortError') {
+        setErrorMas('No se pudieron cargar más productos.');
+      }
+    } finally {
+      if (controlMasRef.current === control) {
+        controlMasRef.current = null;
+        setCargandoMas(false);
+      }
+    }
+  }
 
   return (
     <section aria-label="Catálogo de productos" className="min-w-0">
@@ -129,21 +184,45 @@ export function CatalogoProductos({
           <EstadoVacio>No se encontraron productos con esos filtros.</EstadoVacio>
         </div>
       ) : (
-        <div
-          className={`mt-4 grid grid-cols-2 gap-3 transition-opacity sm:grid-cols-3 xl:grid-cols-4 ${
-            cargandoProductos ? 'opacity-60' : ''
-          }`}
-        >
-          {productos.map((producto) => (
-            <TarjetaProducto
-              key={producto.id}
-              producto={producto}
-              habilitada={habilitado}
-              mensajeDeshabilitado={mensajeDeshabilitado}
-              onAgregar={onAgregar}
-            />
-          ))}
-        </div>
+        <>
+          <div
+            className={`mt-4 grid grid-cols-2 gap-3 transition-opacity sm:grid-cols-3 xl:grid-cols-4 ${
+              cargandoProductos ? 'opacity-60' : ''
+            }`}
+          >
+            {productos.map((producto) => (
+              <TarjetaProducto
+                key={producto.id}
+                producto={producto}
+                habilitada={habilitado}
+                mensajeDeshabilitado={mensajeDeshabilitado}
+                onAgregar={onAgregar}
+              />
+            ))}
+          </div>
+
+          {cursor ? (
+            <div className="mt-4 flex flex-col items-center gap-2">
+              {errorMas ? (
+                <p role="alert" className="text-sm text-peligro">
+                  {errorMas}
+                </p>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => void cargarMas()}
+                disabled={cargandoMas}
+                className="rounded-xl border border-borde bg-superficie px-4 py-2 text-sm font-medium text-tinta transition-colors hover:bg-fondo disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {cargandoMas
+                  ? 'Cargando más productos…'
+                  : errorMas
+                    ? 'Reintentar'
+                    : 'Cargar más productos'}
+              </button>
+            </div>
+          ) : null}
+        </>
       )}
     </section>
   );

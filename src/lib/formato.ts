@@ -109,6 +109,10 @@ export function etiquetaDiaSemana(diaIso: string) {
   return `${semana} ${dia}`;
 }
 
+export function normalizarCedula(texto: string) {
+  return texto.replace(/\D/g, '').slice(0, 50);
+}
+
 export function iniciales(nombre: string) {
   const palabras = nombre.trim().split(/\s+/).filter(Boolean);
   if (palabras.length === 0) return '?';

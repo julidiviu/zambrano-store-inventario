@@ -7,6 +7,7 @@ import { db } from '@/db';
 import { categoriasProducto, productos, proveedores } from '@/db/schema';
 import { eliminarFotoProducto, guardarFotoProducto } from '@/lib/imagenes';
 import { esquemaProveedor } from '@/lib/proveedores-esquema';
+import { resolverStockEdicion } from '@/lib/reglas-venta';
 
 const MAX_ENTERO = 2_147_483_647;
 
@@ -72,6 +73,7 @@ const camposProducto = {
 const esquemaCrear = z.object(camposProducto);
 const esquemaActualizar = z.object(camposProducto).extend({
   id: idPositivo('El producto no es válido.'),
+  stockOriginal: enteroNoNegativo('Ingresa el stock original en unidades enteras.'),
 });
 
 const esquemaCambioActivo = z.object({
@@ -287,6 +289,7 @@ export async function actualizarProducto(formData: FormData): Promise<ResultadoP
   const resultado = esquemaActualizar.safeParse({
     ...datosProducto(formData),
     id: textoFormulario(formData.get('id')),
+    stockOriginal: textoFormulario(formData.get('stockOriginal')),
   });
   if (!resultado.success) {
     const errores = recogerErrores(resultado.error.issues);
@@ -337,6 +340,7 @@ export async function actualizarProducto(formData: FormData): Promise<ResultadoP
           id: productos.id,
           fotoUrl: productos.fotoUrl,
           proveedorId: productos.proveedorId,
+          stock: productos.stock,
         })
         .from(productos)
         .where(eq(productos.id, datos.id))
@@ -396,6 +400,15 @@ export async function actualizarProducto(formData: FormData): Promise<ResultadoP
         }
       }
 
+      const resultadoStock = resolverStockEdicion({
+        stockEnviado: datos.stock,
+        stockOriginal: datos.stockOriginal,
+        stockActual: existente.stock,
+      });
+      if (!resultadoStock.ok) {
+        return { ok: false as const, error: resultadoStock.error };
+      }
+
       fotoAnterior = existente.fotoUrl;
       fotoFinal = fotoNuevaUrl ?? (quitarFoto ? null : existente.fotoUrl);
 
@@ -409,7 +422,7 @@ export async function actualizarProducto(formData: FormData): Promise<ResultadoP
           proveedorId: proveedorFinal,
           costo: datos.costo,
           precioVenta: datos.precioVenta,
-          stock: datos.stock,
+          ...(resultadoStock.actualizarStock ? { stock: datos.stock } : {}),
           stockMinimo: datos.stockMinimo,
         })
         .where(eq(productos.id, datos.id));

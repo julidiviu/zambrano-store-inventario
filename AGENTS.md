@@ -58,6 +58,11 @@ Sistema punto de venta (POS) y gestión de inventario, caja, gastos y separados 
   5. Un separado en estado `VENCIDO` aún puede recibir abonos parciales o liquidación total si el cliente se presenta, respetando el límite de 3 pagos y con caja abierta.
   6. El stock de los productos apartados **únicamente** regresa al inventario cuando el usuario ejecuta explícitamente la acción de **Anular separado** (estado `ANULADO`). Solo se permite anular desde `PENDIENTE` o `VENCIDO` con caja abierta (un separado `PAGADO` o `ANULADO` no se puede anular); los abonos previos quedan en el historial. Anular no reembolsa dinero automáticamente ni crea gastos: si el usuario decide devolverlo, lo registra manualmente como un gasto (categoría `Devoluciones`).
 
+## Despliegue local (pendiente de dockerizar)
+- Al terminar el dockerizado, el compose debe dejar iniciados automáticamente la app y PostgreSQL al encender el PC (reinicio automático) y ejecutar la **versión compilada** (`next build` + `next start`, nunca `next dev`).
+- La plataforma debe quedar accesible desde la red local para PC y celular. El sistema no maneja usuarios ni roles: no agregar login.
+- El README con la explicación de despliegue local se escribirá cuando se complete el dockerizado; hasta entonces se mantiene pendiente.
+
 ## Forma de trabajar
 - Usar **modo Plan** antes de implementar cambios estructurales, migraciones de base de datos o lógica transaccional.
 - Avanzar en bloques pequeños y verificables (primero documentación, luego base de datos, luego acciones de servidor y finalmente módulos de UI).

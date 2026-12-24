@@ -5,18 +5,27 @@ import { eliminarGastos } from '@/app/gastos/actions';
 import { Badge } from '@/components/ui/Badge';
 import { EstadoVacio } from '@/components/ui/EstadoVacio';
 import { formatearCOP } from '@/lib/formato';
+import type { CursorGastos, FiltroGastos, GastoFila, PaginaGastos } from '@/lib/gastos';
 import { METODOS_PAGO_UI } from '@/lib/pagos';
 
-export type GastoFila = {
-  id: number;
-  fechaTexto: string;
-  concepto: string;
-  categoria: string;
-  metodoPago: string;
-  monto: number;
-  notas: string | null;
-  estadoCaja: 'ABIERTA' | 'CERRADA';
-};
+function parametrosPagina(filtro: FiltroGastos, cursor: CursorGastos | null) {
+  const params = new URLSearchParams({ desde: filtro.desde, hasta: filtro.hasta });
+  if (filtro.categoria) params.set('categoria', filtro.categoria);
+  if (cursor) {
+    params.set('cursorFecha', cursor.fecha);
+    params.set('cursorId', String(cursor.id));
+  }
+  return params;
+}
+
+async function solicitarPagina(filtro: FiltroGastos, cursor: CursorGastos | null) {
+  const respuesta = await fetch(`/api/gastos?${parametrosPagina(filtro, cursor).toString()}`);
+  const datos = (await respuesta.json()) as PaginaGastos | { error?: string };
+  if (!respuesta.ok || !('gastos' in datos) || !Array.isArray(datos.gastos)) {
+    throw new Error('No se pudieron cargar los gastos.');
+  }
+  return datos;
+}
 
 const COLUMNAS =
   '2xl:grid 2xl:grid-cols-[32px_minmax(130px,1.15fr)_minmax(180px,1.8fr)_minmax(120px,1fr)_minmax(96px,0.8fr)_minmax(84px,0.7fr)_minmax(104px,0.8fr)] 2xl:items-center 2xl:gap-x-3';
@@ -25,12 +34,72 @@ function etiquetaMetodo(valor: string) {
   return METODOS_PAGO_UI.find((metodo) => metodo.valor === valor)?.etiqueta ?? valor;
 }
 
-export function TablaGastos({ gastos }: { gastos: GastoFila[] }) {
+export function TablaGastos({
+  filtro,
+  gastosIniciales,
+  cursorInicial,
+}: {
+  filtro: FiltroGastos;
+  gastosIniciales: GastoFila[];
+  cursorInicial: CursorGastos | null;
+}) {
+  const [gastos, setGastos] = useState(gastosIniciales);
+  const [cursor, setCursor] = useState(cursorInicial);
+  const [cargandoMas, setCargandoMas] = useState(false);
+  const [errorCarga, setErrorCarga] = useState<string | null>(null);
   const [seleccionados, setSeleccionados] = useState<number[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [pendiente, startTransition] = useTransition();
   const dialogoRef = useRef<HTMLDialogElement>(null);
   const checkboxTodosRef = useRef<HTMLInputElement>(null);
+  const cargandoRef = useRef(false);
+  const centinelaRef = useRef<HTMLDivElement>(null);
+
+  const [inicialesPrevias, setInicialesPrevias] = useState(gastosIniciales);
+  if (inicialesPrevias !== gastosIniciales) {
+    setInicialesPrevias(gastosIniciales);
+    setGastos(gastosIniciales);
+    setCursor(cursorInicial);
+    setErrorCarga(null);
+  }
+
+  async function cargarMas() {
+    if (!cursor || cargandoRef.current) return;
+
+    cargandoRef.current = true;
+    setCargandoMas(true);
+    setErrorCarga(null);
+
+    try {
+      const datos = await solicitarPagina(filtro, cursor);
+      setGastos((previos) => [...previos, ...datos.gastos]);
+      setCursor(datos.siguienteCursor);
+    } catch {
+      setErrorCarga('No se pudieron cargar más gastos. Intenta de nuevo.');
+    } finally {
+      cargandoRef.current = false;
+      setCargandoMas(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!cursor || errorCarga) return;
+    const nodo = centinelaRef.current;
+    if (!nodo) return;
+
+    const observador = new IntersectionObserver(
+      (entradas) => {
+        if (entradas.some((entrada) => entrada.isIntersecting)) {
+          void cargarMas();
+        }
+      },
+      { rootMargin: '300px 0px' },
+    );
+
+    observador.observe(nodo);
+    return () => observador.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- cargarMas usa el cursor y el filtro actuales
+  }, [cursor, errorCarga, filtro]);
 
   const abiertos = gastos.filter((gasto) => gasto.estadoCaja === 'ABIERTA');
   const idsAbiertos = abiertos.map((gasto) => gasto.id);
@@ -78,6 +147,9 @@ export function TablaGastos({ gastos }: { gastos: GastoFila[] }) {
         setError(resultado.error);
         return;
       }
+      setGastos((previos) =>
+        previos.filter((gasto) => !seleccionadosAbiertos.includes(gasto.id)),
+      );
       setSeleccionados([]);
       dialogoRef.current?.close();
     });
@@ -227,6 +299,29 @@ export function TablaGastos({ gastos }: { gastos: GastoFila[] }) {
           })}
         </ul>
       </div>
+
+      {cursor ? (
+        <div ref={centinelaRef} className="mt-4 flex min-h-10 items-center justify-center">
+          {errorCarga ? (
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <p role="alert" className="text-sm text-peligro">
+                {errorCarga}
+              </p>
+              <button
+                type="button"
+                onClick={() => void cargarMas()}
+                className="rounded-xl border border-borde bg-superficie px-3.5 py-2 text-sm font-medium text-tinta transition-colors hover:bg-fondo"
+              >
+                Reintentar
+              </button>
+            </div>
+          ) : (
+            <span className="text-xs text-tinta-suave">
+              {cargandoMas ? 'Cargando más gastos…' : 'Desplázate para cargar más gastos'}
+            </span>
+          )}
+        </div>
+      ) : null}
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs text-tinta-suave">

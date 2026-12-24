@@ -4,6 +4,8 @@ import { and, asc, eq, gte, inArray, sql } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { db } from '@/db';
+import { normalizarCedula } from '@/lib/formato';
+import { construirLineasVenta, type ItemVentaEntrada } from '@/lib/reglas-venta';
 import {
   clientes,
   detalleVentas,
@@ -15,10 +17,7 @@ import {
 
 const MAX_ENTERO = 2_147_483_647;
 
-export type ItemVentaEntrada = {
-  productoId: number;
-  cantidad: number;
-};
+export type { ItemVentaEntrada };
 
 export type DatosVenta = {
   items: ItemVentaEntrada[];
@@ -47,7 +46,16 @@ const esquemaVenta = z.object({
       (items) => new Set(items.map((item) => item.productoId)).size === items.length,
       'La venta contiene productos repetidos.',
     ),
-  cedula: z.string().trim().max(50, 'La cédula es demasiado larga.'),
+  cedula: z
+    .string()
+    .trim()
+    .max(50, 'La cédula es demasiado larga.')
+    .superRefine((valor, ctx) => {
+      if (valor && normalizarCedula(valor) === '') {
+        ctx.addIssue({ code: 'custom', message: 'Ingresa una cédula válida.' });
+      }
+    })
+    .transform(normalizarCedula),
   nombre: z.string().trim().max(150, 'El nombre es demasiado largo.'),
   telefono: z.string().trim().max(50, 'El teléfono es demasiado largo.'),
   descuento: z
@@ -114,38 +122,17 @@ export async function registrarVenta(datos: DatosVenta): Promise<ResultadoVenta>
         .orderBy(asc(productos.id))
         .for('update');
 
-      const productosPorId = new Map(filas.map((fila) => [fila.id, fila]));
-      let subtotal = 0;
-
-      const lineas = items.map((item) => {
-        const producto = productosPorId.get(item.productoId);
-        if (!producto || !producto.activo) {
-          throw new VentaRechazada(
-            'Uno de los productos ya no está disponible. Actualiza el catálogo.',
-          );
-        }
-        if (producto.stock < item.cantidad) {
-          throw new VentaRechazada(
-            `No hay stock suficiente de ${producto.nombre}. Disponible: ${producto.stock}.`,
-          );
-        }
-
-        const subtotalLinea = producto.precioVenta * item.cantidad;
-        subtotal += subtotalLinea;
-
-        return {
-          productoId: producto.id,
-          nombre: producto.nombre,
-          cantidad: item.cantidad,
-          precioUnitario: producto.precioVenta,
-          costoUnitario: producto.costo,
-          subtotal: subtotalLinea,
-        };
-      });
-
-      if (!Number.isSafeInteger(subtotal) || subtotal > MAX_ENTERO) {
-        throw new VentaRechazada('El total de la venta es demasiado alto.');
+      const resultadoLineas = construirLineasVenta(
+        items,
+        filas,
+        MAX_ENTERO,
+        'El total de la venta es demasiado alto.',
+      );
+      if (!resultadoLineas.ok) {
+        throw new VentaRechazada(resultadoLineas.error);
       }
+      const { lineas, subtotal } = resultadoLineas;
+
       if (descuento > subtotal) {
         throw new VentaRechazada('El descuento no puede superar el subtotal.');
       }

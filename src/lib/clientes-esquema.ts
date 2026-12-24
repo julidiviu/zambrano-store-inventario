@@ -1,11 +1,18 @@
 import { z } from 'zod';
+import { normalizarCedula } from '@/lib/formato';
 
 export const esquemaCliente = z.object({
   cedula: z
     .string()
     .trim()
-    .min(1, 'Ingresa la cédula del cliente.')
-    .max(50, 'La cédula es demasiado larga.'),
+    .max(50, 'La cédula es demasiado larga.')
+    .superRefine((valor, ctx) => {
+      if (valor && normalizarCedula(valor) === '') {
+        ctx.addIssue({ code: 'custom', message: 'Ingresa una cédula válida.' });
+      }
+    })
+    .transform(normalizarCedula)
+    .refine((valor) => valor.length > 0, 'Ingresa la cédula del cliente.'),
   nombre: z
     .string()
     .trim()

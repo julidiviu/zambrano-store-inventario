@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import type { ProductoCatalogo } from '@/lib/productos';
+import { useEffect, useRef, useState } from 'react';
+import type { CursorCatalogo, PaginaCatalogo, ProductoCatalogo } from '@/lib/productos';
 import { formatearCOP } from '@/lib/formato';
 import { ETIQUETA_ESTADO_STOCK, estadoStock } from '@/lib/inventario';
 import { Badge } from '@/components/ui/Badge';
@@ -77,27 +77,36 @@ export function ConsultaPrecios() {
   const [productos, setProductos] = useState<ProductoCatalogo[]>([]);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [cursor, setCursor] = useState<CursorCatalogo | null>(null);
+  const [cargandoMas, setCargandoMas] = useState(false);
+  const [errorMas, setErrorMas] = useState<string | null>(null);
   const [recarga, setRecarga] = useState(0);
   const [seleccionadoId, setSeleccionadoId] = useState<number | null>(null);
+  const controlMasRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     const termino = textoBusqueda.trim();
     if (!termino) return;
 
     const control = new AbortController();
+    controlMasRef.current?.abort();
     const timer = setTimeout(() => {
       setCargando(true);
       setError(null);
+      setErrorMas(null);
 
       fetch(`/api/productos?q=${encodeURIComponent(termino)}`, {
         signal: control.signal,
       })
         .then(async (respuesta) => {
           if (!respuesta.ok) throw new Error('Error al buscar productos');
-          return (await respuesta.json()) as { productos: ProductoCatalogo[] };
+          return (await respuesta.json()) as PaginaCatalogo;
         })
         .then((datos) => {
-          if (!control.signal.aborted) setProductos(datos.productos);
+          if (!control.signal.aborted) {
+            setProductos(datos.productos);
+            setCursor(datos.siguienteCursor);
+          }
         })
         .catch(() => {
           if (!control.signal.aborted) {
@@ -112,11 +121,51 @@ export function ConsultaPrecios() {
     return () => {
       clearTimeout(timer);
       control.abort();
+      controlMasRef.current?.abort();
     };
   }, [textoBusqueda, recarga]);
 
+  async function cargarMas() {
+    if (!cursor || cargandoMas) return;
+    const termino = textoBusqueda.trim();
+    if (!termino) return;
+
+    controlMasRef.current?.abort();
+    const control = new AbortController();
+    controlMasRef.current = control;
+    setCargandoMas(true);
+    setErrorMas(null);
+
+    try {
+      const params = new URLSearchParams({
+        q: termino,
+        cursorNombre: cursor.nombre,
+        cursorId: String(cursor.id),
+      });
+      const respuesta = await fetch(`/api/productos?${params.toString()}`, {
+        signal: control.signal,
+      });
+      if (!respuesta.ok) throw new Error('Error al buscar productos');
+      const datos = (await respuesta.json()) as PaginaCatalogo;
+      if (control.signal.aborted) return;
+      setProductos((previos) => [...previos, ...datos.productos]);
+      setCursor(datos.siguienteCursor);
+    } catch (error) {
+      if ((error as { name?: string } | null)?.name !== 'AbortError') {
+        setErrorMas('No se pudieron cargar más productos.');
+      }
+    } finally {
+      if (controlMasRef.current === control) {
+        controlMasRef.current = null;
+        setCargandoMas(false);
+      }
+    }
+  }
+
   function cambiarBusqueda(valor: string) {
     setTextoBusqueda(valor);
+    setCursor(null);
+    setErrorMas(null);
     if (!valor.trim()) {
       setProductos([]);
       setError(null);
@@ -271,6 +320,28 @@ export function ConsultaPrecios() {
                     </table>
                   </div>
                 </div>
+
+                {cursor ? (
+                  <div className="mt-4 flex flex-col items-center gap-2">
+                    {errorMas ? (
+                      <p role="alert" className="text-sm text-peligro">
+                        {errorMas}
+                      </p>
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() => void cargarMas()}
+                      disabled={cargandoMas}
+                      className="rounded-xl border border-borde bg-superficie px-4 py-2 text-sm font-medium text-tinta transition-colors hover:bg-fondo disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {cargandoMas
+                        ? 'Cargando más productos…'
+                        : errorMas
+                          ? 'Reintentar'
+                          : 'Cargar más productos'}
+                    </button>
+                  </div>
+                ) : null}
               </div>
             ) : null}
           </>

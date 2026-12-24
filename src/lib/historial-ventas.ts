@@ -1,4 +1,6 @@
-import { formatearDiaMesBogota, formatearHoraBogota } from './formato';
+import { formatearDiaMesBogota, formatearHoraBogota, normalizarCedula } from './formato';
+
+export { normalizarCedula };
 
 export type FiltroHistorialVentas =
   | { modo: 'fechas'; desde: string; hasta: string }
@@ -42,10 +44,6 @@ export type ResumenHistorialVentas = {
   ticketPromedio: number;
   descuentos: number;
 };
-
-export function normalizarCedula(texto: string) {
-  return texto.replace(/\D/g, '').slice(0, 50);
-}
 
 export function calcularTicketPromedio(total: number, registros: number) {
   return registros > 0 ? Math.round(total / registros) : 0;

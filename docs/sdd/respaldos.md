@@ -63,14 +63,14 @@ Sacar una copia completa de la información del sistema en un archivo portable, 
 - Al exportar se incluyen solo las fotos existentes referenciadas por productos; si una referencia apunta a un archivo inexistente, la copia se genera igual.
 - Al importar se escriben en `public/uploads/productos` únicamente los archivos referenciados por los productos de la copia, conservando sus nombres; las fotos anteriores se reemplazan por completo. Una referencia sin archivo en el ZIP se conserva tal cual (igual que en el equipo de origen).
 - Los nombres de foto aceptados solo pueden ser `[A-Za-z0-9-]+` con extensión `.jpg`, `.png` o `.webp`; cualquier otra entrada del ZIP se ignora.
-- El intercambio de la carpeta de fotos se prepara en una carpeta temporal y se revierte si falla la transacción de base de datos.
+- Las fotos se preparan en una carpeta temporal antes de importar; el intercambio de la carpeta activa se aplica solo después de confirmar la transacción de base de datos y deja un marcador recuperable (`.fotos-pendientes.json` en `datos/respaldos`) hasta completarlo. Al iniciar una operación de respaldo o cargar `/respaldos` se completa cualquier intercambio pendiente y se limpian carpetas temporales viejas.
 
 ### RN-R03 — Importación
 
 - Validación previa sin tocar la base: archivo no vacío, tamaño máximo 300 MB, ZIP legible, `respaldo.json` presente, `formato` y `version` compatibles, y estructura de tablas y secuencias validada con Zod.
 - Si el formato no corresponde, la versión es incompatible o el archivo está dañado, se rechaza con un mensaje y no se cambia nada.
 - La importación es total: una transacción hace `TRUNCATE` de las 11 tablas con `RESTART IDENTITY CASCADE`, inserta cada tabla en orden de dependencias con `OVERRIDING SYSTEM VALUE` desde JSONB, y restablece las secuencias de identidad (`setval` al máximo `id`, o próximo valor 1 si está vacía) y las secuencias globales con el estado de la copia.
-- Si cualquier inserción viola una restricción, la transacción se revierte completa y se restauran las fotos anteriores.
+- Si cualquier inserción viola una restricción, la transacción se revierte completa y las fotos activas no se tocan (la carpeta temporal preparada se descarta). Si la base se importa bien pero el intercambio de fotos falla, el marcador permite completarlo al reintentar o al volver a cargar la página de respaldos; el mensaje de error lo indica.
 - El archivo importado se guarda como nueva copia interna con nombre `respaldo-AAAA-MM-DD_HH-mm.zip`.
 - Tras importar se revalidan todas las rutas.
 
@@ -111,7 +111,7 @@ No requiere migraciones.
 
 - Crear: «No se pudo crear la copia de seguridad.»; éxito: «Copia guardada en la carpeta seleccionada.» o «Copia descargada en la carpeta de descargas del navegador.».
 - Descargar sin copia: 404 con «No hay ninguna copia de seguridad guardada en el sistema.».
-- Importar: «El archivo no es una copia de seguridad de este sistema.», «La copia fue creada con una versión incompatible del sistema.», «La copia de seguridad está incompleta o dañada.», «La copia no se pudo importar: el contenido no es válido para la base de datos. No se modificó nada.», «El archivo supera el tamaño máximo permitido (300 MB).».
+- Importar: «El archivo no es una copia de seguridad de este sistema.», «La copia fue creada con una versión incompatible del sistema.», «La copia de seguridad está incompleta o dañada.», «La copia no se pudo importar: el contenido no es válido para la base de datos. No se modificó nada.», «Los datos se importaron, pero no se pudieron reemplazar las fotos. Vuelve a intentar la importación para completar el cambio.», «El archivo supera el tamaño máximo permitido (300 MB).».
 - Eliminar: «Escribe ELIMINAR para confirmar.»; éxito: «Se eliminaron todos los datos del sistema.».
 
 ## 9. Criterios de aceptación

@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export default async function NuevaVentaPage() {
   await connection();
 
-  const [sesionAbierta, categorias, productos] = await Promise.all([
+  const [sesionAbierta, categorias, catalogo] = await Promise.all([
     obtenerSesionCajaAbierta(),
     listarCategorias(),
     buscarProductos(),
@@ -30,7 +30,8 @@ export default async function NuevaVentaPage() {
 
       <NuevaVenta
         categorias={categorias}
-        productosIniciales={productos}
+        productosIniciales={catalogo.productos}
+        cursorInicial={catalogo.siguienteCursor}
         cajaAbierta={Boolean(sesionAbierta)}
       />
     </div>

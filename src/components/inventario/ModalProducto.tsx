@@ -172,6 +172,9 @@ export function ModalProducto({
           value={creandoProveedor ? 'nuevo' : proveedorValor}
         />
         <input type="hidden" name="quitarFoto" value={quitarFoto && esEdicion ? '1' : ''} />
+        {esEdicion && producto ? (
+          <input type="hidden" name="stockOriginal" value={producto.stock} />
+        ) : null}
 
         <div className="flex items-center justify-between gap-3 border-b border-borde px-5 py-4 sm:px-6">
           <h2 id="titulo-modal-producto" className="text-lg font-semibold text-tinta">

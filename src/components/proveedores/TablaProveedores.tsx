@@ -5,8 +5,41 @@ import { useRouter } from 'next/navigation';
 import { cambiarActivoProveedor } from '@/app/proveedores/actions';
 import { Badge } from '@/components/ui/Badge';
 import { EstadoVacio } from '@/components/ui/EstadoVacio';
-import type { ProveedorFila } from '@/lib/proveedores';
+import type {
+  CursorProveedores,
+  FiltroEstadoProveedor,
+  PaginaProveedores,
+  ProveedorFila,
+} from '@/lib/proveedores';
 import { ModalProveedor } from './ModalProveedor';
+
+function parametrosPagina(
+  filtro: { texto: string; estado: FiltroEstadoProveedor },
+  cursor: CursorProveedores | null,
+) {
+  const params = new URLSearchParams();
+  if (filtro.texto) params.set('q', filtro.texto);
+  if (filtro.estado === 'INACTIVOS') params.set('estado', 'INACTIVOS');
+  if (cursor) {
+    params.set('cursorNombre', cursor.nombre);
+    params.set('cursorId', String(cursor.id));
+  }
+  return params;
+}
+
+async function solicitarPagina(
+  filtro: { texto: string; estado: FiltroEstadoProveedor },
+  cursor: CursorProveedores | null,
+) {
+  const respuesta = await fetch(
+    `/api/proveedores?${parametrosPagina(filtro, cursor).toString()}`,
+  );
+  const datos = (await respuesta.json()) as PaginaProveedores | { error?: string };
+  if (!respuesta.ok || !('proveedores' in datos) || !Array.isArray(datos.proveedores)) {
+    throw new Error('No se pudieron cargar los proveedores.');
+  }
+  return datos;
+}
 
 const COLUMNAS =
   'xl:grid xl:grid-cols-[minmax(150px,1.5fr)_minmax(110px,1fr)_minmax(160px,1.5fr)_minmax(180px,1.6fr)_112px] xl:items-center xl:gap-x-3';
@@ -59,19 +92,75 @@ function Dato({ etiqueta, valor }: { etiqueta: string; valor: string | null }) {
 }
 
 export function TablaProveedores({
-  filas,
+  filtro,
+  filasIniciales,
+  cursorInicial,
   mensajeVacio,
 }: {
-  filas: ProveedorFila[];
+  filtro: { texto: string; estado: FiltroEstadoProveedor };
+  filasIniciales: ProveedorFila[];
+  cursorInicial: CursorProveedores | null;
   mensajeVacio: string;
 }) {
   const router = useRouter();
+  const [proveedores, setProveedores] = useState(filasIniciales);
+  const [cursor, setCursor] = useState(cursorInicial);
+  const [cargandoMas, setCargandoMas] = useState(false);
+  const [errorCarga, setErrorCarga] = useState<string | null>(null);
   const [proveedorEditando, setProveedorEditando] = useState<ProveedorFila | null>(null);
   const [proveedorEliminar, setProveedorEliminar] = useState<ProveedorFila | null>(null);
   const [errorGlobal, setErrorGlobal] = useState<string | null>(null);
   const [errorDialogo, setErrorDialogo] = useState<string | null>(null);
   const [pendiente, startTransition] = useTransition();
   const dialogoRef = useRef<HTMLDialogElement>(null);
+  const cargandoRef = useRef(false);
+  const centinelaRef = useRef<HTMLDivElement>(null);
+
+  const [inicialesPrevias, setInicialesPrevias] = useState(filasIniciales);
+  if (inicialesPrevias !== filasIniciales) {
+    setInicialesPrevias(filasIniciales);
+    setProveedores(filasIniciales);
+    setCursor(cursorInicial);
+    setErrorCarga(null);
+  }
+
+  async function cargarMas() {
+    if (!cursor || cargandoRef.current) return;
+
+    cargandoRef.current = true;
+    setCargandoMas(true);
+    setErrorCarga(null);
+
+    try {
+      const datos = await solicitarPagina(filtro, cursor);
+      setProveedores((previos) => [...previos, ...datos.proveedores]);
+      setCursor(datos.siguienteCursor);
+    } catch {
+      setErrorCarga('No se pudieron cargar más proveedores. Intenta de nuevo.');
+    } finally {
+      cargandoRef.current = false;
+      setCargandoMas(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!cursor || errorCarga) return;
+    const nodo = centinelaRef.current;
+    if (!nodo) return;
+
+    const observador = new IntersectionObserver(
+      (entradas) => {
+        if (entradas.some((entrada) => entrada.isIntersecting)) {
+          void cargarMas();
+        }
+      },
+      { rootMargin: '300px 0px' },
+    );
+
+    observador.observe(nodo);
+    return () => observador.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- cargarMas usa el cursor y el filtro actuales
+  }, [cursor, errorCarga, filtro]);
 
   useEffect(() => {
     const dialogo = dialogoRef.current;
@@ -121,7 +210,7 @@ export function TablaProveedores({
     });
   }
 
-  if (filas.length === 0) {
+  if (proveedores.length === 0) {
     return (
       <div className="rounded-2xl border border-borde bg-superficie p-4 shadow-[var(--sombra-card)]">
         <EstadoVacio>{mensajeVacio}</EstadoVacio>
@@ -189,7 +278,7 @@ export function TablaProveedores({
         </div>
 
         <ul className="divide-y divide-borde/70">
-          {filas.map((proveedor) => (
+          {proveedores.map((proveedor) => (
             <li key={proveedor.id} className={`px-4 py-4 xl:py-3 ${COLUMNAS}`}>
               <div className="xl:hidden">
                 <div className="flex items-start justify-between gap-3">
@@ -244,6 +333,31 @@ export function TablaProveedores({
           ))}
         </ul>
       </div>
+
+      {cursor ? (
+        <div ref={centinelaRef} className="mt-4 flex min-h-10 items-center justify-center">
+          {errorCarga ? (
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <p role="alert" className="text-sm text-peligro">
+                {errorCarga}
+              </p>
+              <button
+                type="button"
+                onClick={() => void cargarMas()}
+                className="rounded-xl border border-borde bg-superficie px-3.5 py-2 text-sm font-medium text-tinta transition-colors hover:bg-fondo"
+              >
+                Reintentar
+              </button>
+            </div>
+          ) : (
+            <span className="text-xs text-tinta-suave">
+              {cargandoMas
+                ? 'Cargando más proveedores…'
+                : 'Desplázate para cargar más proveedores'}
+            </span>
+          )}
+        </div>
+      ) : null}
 
       <dialog
         ref={dialogoRef}

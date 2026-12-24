@@ -169,6 +169,8 @@ export type ResultadoCrearRespaldo = {
 };
 
 export async function crearRespaldo(): Promise<ResultadoCrearRespaldo> {
+  await recuperarFotosPendientes();
+  await limpiarDirectoriosFotosHuerfanos();
   const instantanea = await leerInstantanea();
 
   const fotos = new Map<string, Uint8Array>();
@@ -214,6 +216,13 @@ export async function crearRespaldo(): Promise<ResultadoCrearRespaldo> {
 export type InfoUltimoRespaldo = { nombre: string; fecha: Date; bytes: number };
 
 export async function obtenerUltimoRespaldo(): Promise<InfoUltimoRespaldo | null> {
+  try {
+    await recuperarFotosPendientes();
+    await limpiarDirectoriosFotosHuerfanos();
+  } catch (error) {
+    console.error('No se pudieron recuperar las fotos de un respaldo pendiente:', error);
+  }
+
   let archivos: string[];
   try {
     archivos = await readdir(/*turbopackIgnore: true*/ DIRECTORIO_RESPALDOS);
@@ -287,47 +296,148 @@ async function importarEnBase(paquete: PaqueteRespaldo) {
   });
 }
 
-async function escribirFotosPreparadas(fotos: Map<string, Uint8Array>) {
-  const directorioPadre = path.dirname(DIRECTORIO_FOTOS);
-  await mkdir(/*turbopackIgnore: true*/ directorioPadre, { recursive: true });
+const NOMBRE_MARCADOR_FOTOS = '.fotos-pendientes.json';
+const PREFIJO_FOTOS_PREPARADAS = '.respaldo-nuevo-';
+const PREFIJO_FOTOS_ANTERIORES = '.respaldo-anterior-';
 
-  const id = randomUUID();
-  const directorioPreparado = path.join(directorioPadre, `.respaldo-nuevo-${id}`);
-  const directorioAnterior = path.join(directorioPadre, `.respaldo-anterior-${id}`);
+function rutaMarcadorFotos() {
+  return path.join(DIRECTORIO_RESPALDOS, NOMBRE_MARCADOR_FOTOS);
+}
 
-  await mkdir(/*turbopackIgnore: true*/ directorioPreparado, { recursive: true });
-  for (const [nombreFoto, contenido] of fotos) {
-    await writeFile(path.join(/* turbopackIgnore: true */ directorioPreparado, nombreFoto), contenido);
-  }
-
-  let movioAnterior = false;
+async function existeDirectorio(ruta: string) {
   try {
+    const info = await stat(/* turbopackIgnore: true */ ruta);
+    return info.isDirectory();
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false;
+    throw error;
+  }
+}
+
+async function completarIntercambioFotos(id: string) {
+  const directorioPadre = path.dirname(DIRECTORIO_FOTOS);
+  const directorioPreparado = path.join(directorioPadre, `${PREFIJO_FOTOS_PREPARADAS}${id}`);
+  const directorioAnterior = path.join(directorioPadre, `${PREFIJO_FOTOS_ANTERIORES}${id}`);
+
+  if (await existeDirectorio(directorioPreparado)) {
+    if (await existeDirectorio(directorioAnterior)) {
+      await rm(/* turbopackIgnore: true */ directorioAnterior, { recursive: true, force: true });
+    }
+
+    let movioAnterior = false;
     try {
-      await rename(/*turbopackIgnore: true*/ DIRECTORIO_FOTOS, directorioAnterior);
+      await rename(/* turbopackIgnore: true */ DIRECTORIO_FOTOS, directorioAnterior);
       movioAnterior = true;
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
     }
-    await rename(/*turbopackIgnore: true*/ directorioPreparado, DIRECTORIO_FOTOS);
-  } catch (error) {
-    await rm(/*turbopackIgnore: true*/ directorioPreparado, { recursive: true, force: true }).catch(() => {});
-    if (movioAnterior) {
-      await rename(/*turbopackIgnore: true*/ directorioAnterior, DIRECTORIO_FOTOS).catch(() => {});
+    try {
+      await rename(/* turbopackIgnore: true */ directorioPreparado, DIRECTORIO_FOTOS);
+    } catch (error) {
+      if (movioAnterior) {
+        await rename(/* turbopackIgnore: true */ directorioAnterior, DIRECTORIO_FOTOS).catch(() => {});
+      }
+      throw error;
     }
+  } else if (
+    !(await existeDirectorio(DIRECTORIO_FOTOS)) &&
+    (await existeDirectorio(directorioAnterior))
+  ) {
+    await rename(/* turbopackIgnore: true */ directorioAnterior, DIRECTORIO_FOTOS);
+  }
+
+  await rm(/* turbopackIgnore: true */ directorioAnterior, { recursive: true, force: true });
+}
+
+async function recuperarFotosPendientes() {
+  const marcador = rutaMarcadorFotos();
+  let contenido: string;
+  try {
+    contenido = await readFile(/* turbopackIgnore: true */ marcador, 'utf8');
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return;
+    throw error;
+  }
+
+  const datos = JSON.parse(contenido) as { id?: unknown };
+  if (typeof datos.id !== 'string' || !/^[A-Za-z0-9-]+$/.test(datos.id)) {
+    throw new Error('El marcador de fotos pendientes no es válido.');
+  }
+
+  await completarIntercambioFotos(datos.id);
+  await unlink(/* turbopackIgnore: true */ marcador).catch((error) => {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+  });
+}
+
+async function limpiarDirectoriosFotosHuerfanos() {
+  const directorioPadre = path.dirname(DIRECTORIO_FOTOS);
+  let archivos: string[];
+  try {
+    archivos = await readdir(/* turbopackIgnore: true */ directorioPadre);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return;
+    throw error;
+  }
+
+  const hayFotosActuales = await existeDirectorio(DIRECTORIO_FOTOS);
+  for (const archivo of archivos) {
+    const ruta = path.join(/* turbopackIgnore: true */ directorioPadre, archivo);
+    if (archivo.startsWith(PREFIJO_FOTOS_PREPARADAS)) {
+      await rm(/* turbopackIgnore: true */ ruta, { recursive: true, force: true }).catch((error) => {
+        console.error('No se pudo borrar una carpeta temporal de fotos:', error);
+      });
+    } else if (archivo.startsWith(PREFIJO_FOTOS_ANTERIORES)) {
+      if (!hayFotosActuales) {
+        await rename(/* turbopackIgnore: true */ ruta, DIRECTORIO_FOTOS);
+        return;
+      }
+      await rm(/* turbopackIgnore: true */ ruta, { recursive: true, force: true }).catch((error) => {
+        console.error('No se pudo borrar una carpeta anterior de fotos:', error);
+      });
+    }
+  }
+}
+
+async function prepararFotos(fotos: Map<string, Uint8Array>) {
+  const directorioPadre = path.dirname(DIRECTORIO_FOTOS);
+  await mkdir(/*turbopackIgnore: true*/ directorioPadre, { recursive: true });
+
+  const id = randomUUID();
+  const directorioPreparado = path.join(directorioPadre, `${PREFIJO_FOTOS_PREPARADAS}${id}`);
+
+  await mkdir(/*turbopackIgnore: true*/ directorioPreparado, { recursive: true });
+  try {
+    for (const [nombreFoto, contenido] of fotos) {
+      await writeFile(
+        path.join(/* turbopackIgnore: true */ directorioPreparado, nombreFoto),
+        contenido,
+      );
+    }
+  } catch (error) {
+    await rm(/* turbopackIgnore: true */ directorioPreparado, { recursive: true, force: true }).catch(
+      () => {},
+    );
     throw error;
   }
 
   return {
-    async revertir() {
-      await rm(/*turbopackIgnore: true*/ DIRECTORIO_FOTOS, { recursive: true, force: true }).catch(() => {});
-      if (movioAnterior) {
-        await rename(/*turbopackIgnore: true*/ directorioAnterior, DIRECTORIO_FOTOS).catch(() => {});
-      }
+    async descartar() {
+      await rm(/* turbopackIgnore: true */ directorioPreparado, {
+        recursive: true,
+        force: true,
+      }).catch(() => {});
     },
-    async confirmar() {
-      if (movioAnterior) {
-        await rm(/*turbopackIgnore: true*/ directorioAnterior, { recursive: true, force: true }).catch(() => {});
-      }
+    async aplicar() {
+      await mkdir(/* turbopackIgnore: true */ DIRECTORIO_RESPALDOS, { recursive: true });
+      const marcador = rutaMarcadorFotos();
+      await writeFile(/* turbopackIgnore: true */ marcador, JSON.stringify({ id }));
+      await completarIntercambioFotos(id);
+      await unlink(/* turbopackIgnore: true */ marcador).catch((error) => {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+          console.error('No se pudo borrar el marcador de fotos pendientes:', error);
+        }
+      });
     },
   };
 }
@@ -398,9 +508,20 @@ export async function importarRespaldo(bytes: Uint8Array): Promise<ResultadoImpo
     if (contenido) fotos.set(nombreFoto, contenido);
   }
 
-  let fotosPreparadas: Awaited<ReturnType<typeof escribirFotosPreparadas>>;
   try {
-    fotosPreparadas = await escribirFotosPreparadas(fotos);
+    await recuperarFotosPendientes();
+    await limpiarDirectoriosFotosHuerfanos();
+  } catch (error) {
+    console.error('No se pudo recuperar el estado de fotos de un respaldo anterior:', error);
+    return {
+      ok: false,
+      error: 'No se pudo recuperar una importación anterior de fotos. Intenta de nuevo.',
+    };
+  }
+
+  let fotosPreparadas: Awaited<ReturnType<typeof prepararFotos>>;
+  try {
+    fotosPreparadas = await prepararFotos(fotos);
   } catch (error) {
     console.error('No se pudieron preparar las fotos del respaldo:', error);
     return { ok: false, error: 'No se pudieron preparar las fotos de la copia.' };
@@ -409,7 +530,7 @@ export async function importarRespaldo(bytes: Uint8Array): Promise<ResultadoImpo
   try {
     await importarEnBase(paquete);
   } catch (error) {
-    await fotosPreparadas.revertir();
+    await fotosPreparadas.descartar();
     console.error('No se pudo importar el respaldo en la base de datos:', error);
     return {
       ok: false,
@@ -417,7 +538,16 @@ export async function importarRespaldo(bytes: Uint8Array): Promise<ResultadoImpo
     };
   }
 
-  await fotosPreparadas.confirmar();
+  try {
+    await fotosPreparadas.aplicar();
+  } catch (error) {
+    console.error('Se importaron los datos, pero no se pudieron aplicar las fotos:', error);
+    return {
+      ok: false,
+      error:
+        'Los datos se importaron, pero no se pudieron reemplazar las fotos. Vuelve a intentar la importación para completar el cambio.',
+    };
+  }
 
   const nombreCopia = nombreRespaldo();
   try {
@@ -463,6 +593,27 @@ export async function eliminarTodosLosDatos(): Promise<ResultadoEliminarTodo> {
   try {
     await vaciarDirectorio(DIRECTORIO_FOTOS);
     await vaciarDirectorio(DIRECTORIO_RESPALDOS);
+    const directorioPadreFotos = path.dirname(DIRECTORIO_FOTOS);
+    const archivosPadre = await readdir(/* turbopackIgnore: true */ directorioPadreFotos).catch(
+      (error) => {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [];
+        throw error;
+      },
+    );
+    await Promise.all(
+      archivosPadre
+        .filter(
+          (archivo) =>
+            archivo.startsWith(PREFIJO_FOTOS_PREPARADAS) ||
+            archivo.startsWith(PREFIJO_FOTOS_ANTERIORES),
+        )
+        .map((archivo) =>
+          rm(path.join(/* turbopackIgnore: true */ directorioPadreFotos, archivo), {
+            recursive: true,
+            force: true,
+          }),
+        ),
+    );
   } catch (error) {
     console.error('Se eliminaron los datos, pero no todos los archivos:', error);
     return {

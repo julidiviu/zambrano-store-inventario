@@ -4,16 +4,15 @@ import { CATEGORIAS_GASTO } from '@/db/schema';
 import { Card } from '@/components/ui/Card';
 import { FormularioGasto } from '@/components/gastos/FormularioGasto';
 import { ResumenGastos } from '@/components/gastos/ResumenGastos';
-import { TablaGastos, type GastoFila } from '@/components/gastos/TablaGastos';
+import { TablaGastos } from '@/components/gastos/TablaGastos';
+import type { GastoFila } from '@/lib/gastos';
 import { obtenerSesionCajaAbierta } from '@/lib/caja';
+import { claveDiaBogota, esFechaValida, formatearCOP } from '@/lib/formato';
 import {
-  claveDiaBogota,
-  esFechaValida,
-  formatearDiaMesBogota,
-  formatearHoraBogota,
-  formatearCOP,
-} from '@/lib/formato';
-import { calcularResumenGastos, obtenerGastos } from '@/lib/gastos';
+  calcularResumenGastos,
+  obtenerGastosPagina,
+  obtenerResumenGastosPorCategoria,
+} from '@/lib/gastos';
 
 export const metadata: Metadata = {
   title: 'Gastos',
@@ -57,23 +56,20 @@ export default async function GastosPage({
       ? 'La fecha "Desde" no puede ser posterior a la fecha "Hasta".'
       : undefined;
 
-  const [sesionAbierta, gastos] = await Promise.all([
+  const filtro = { desde, hasta, categoria };
+  const [sesionAbierta, datos] = await Promise.all([
     obtenerSesionCajaAbierta(),
-    errorRango ? Promise.resolve([]) : obtenerGastos(desde, hasta, categoria),
+    errorRango
+      ? Promise.resolve(null)
+      : Promise.all([
+          obtenerGastosPagina(filtro),
+          obtenerResumenGastosPorCategoria(filtro),
+        ]),
   ]);
 
-  const resumen = errorRango ? null : calcularResumenGastos(gastos);
-
-  const filas: GastoFila[] = gastos.map((gasto) => ({
-    id: gasto.id,
-    fechaTexto: `${formatearDiaMesBogota(gasto.fecha, true)} · ${formatearHoraBogota(gasto.fecha)}`,
-    concepto: gasto.concepto,
-    categoria: gasto.categoria,
-    metodoPago: gasto.metodoPago,
-    monto: gasto.monto,
-    notas: gasto.notas,
-    estadoCaja: gasto.estadoCaja,
-  }));
+  const resumen = datos ? calcularResumenGastos(datos[1]) : null;
+  const filas: GastoFila[] = datos ? datos[0].gastos : [];
+  const cursorInicial = datos ? datos[0].siguienteCursor : null;
 
   return (
     <div>
@@ -176,7 +172,12 @@ export default async function GastosPage({
             <>
               {resumen ? <ResumenGastos resumen={resumen} /> : null}
               <div className="mt-4">
-                <TablaGastos gastos={filas} />
+                <TablaGastos
+                  key={`gastos:${desde}:${hasta}:${categoria ?? ''}`}
+                  filtro={filtro}
+                  gastosIniciales={filas}
+                  cursorInicial={cursorInicial}
+                />
               </div>
             </>
           )}

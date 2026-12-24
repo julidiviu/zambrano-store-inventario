@@ -36,6 +36,7 @@ export function FormularioGasto({
   const [pendiente, startTransition] = useTransition();
   const formRef = useRef<HTMLFormElement>(null);
   const dialogoRef = useRef<HTMLDialogElement>(null);
+  const enviandoRef = useRef(false);
 
   const errores = erroresLocales ?? estado.errores ?? {};
   const deshabilitado = !cajaAbierta || pendiente;
@@ -78,23 +79,28 @@ export function FormularioGasto({
   }
 
   function confirmarGasto() {
-    if (!formRef.current || pendiente) return;
+    if (!formRef.current || pendiente || enviandoRef.current) return;
 
     const formData = new FormData(formRef.current);
+    enviandoRef.current = true;
 
     startTransition(async () => {
-      const resultado = await registrarGasto({}, formData);
-      if (!resultado.ok) {
-        setEstado(resultado);
-        if (resultado.errores) dialogoRef.current?.close();
-        return;
-      }
+      try {
+        const resultado = await registrarGasto({}, formData);
+        if (!resultado.ok) {
+          setEstado(resultado);
+          if (resultado.errores) dialogoRef.current?.close();
+          return;
+        }
 
-      setConcepto('');
-      setMonto('');
-      setNotas('');
-      setEstado(resultado);
-      dialogoRef.current?.close();
+        setConcepto('');
+        setMonto('');
+        setNotas('');
+        setEstado(resultado);
+        dialogoRef.current?.close();
+      } finally {
+        enviandoRef.current = false;
+      }
     });
   }
 

@@ -54,15 +54,9 @@ export type ResumenInventario = {
   valorVenta: number;
 };
 
-export function calcularResumenInventario(
-  filas: Pick<ProductoInventario, 'costo' | 'precioVenta' | 'stock'>[],
-): ResumenInventario {
-  return filas.reduce<ResumenInventario>(
-    (resumen, fila) => ({
-      cantidad: resumen.cantidad + 1,
-      valorCosto: resumen.valorCosto + fila.costo * fila.stock,
-      valorVenta: resumen.valorVenta + fila.precioVenta * fila.stock,
-    }),
-    { cantidad: 0, valorCosto: 0, valorVenta: 0 },
-  );
-}
+export type CursorInventario = { nombre: string; id: number };
+
+export type PaginaInventario = {
+  productos: ProductoInventario[];
+  siguienteCursor: CursorInventario | null;
+};

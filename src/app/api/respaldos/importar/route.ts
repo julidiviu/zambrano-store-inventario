@@ -1,3 +1,4 @@
+import { revalidatePath } from 'next/cache';
 import { importarRespaldo, MAX_BYTES_RESPALDO } from '@/lib/respaldos-datos';
 
 export async function POST(request: Request) {
@@ -23,6 +24,7 @@ export async function POST(request: Request) {
       return Response.json({ error: resultado.error }, { status: 400 });
     }
 
+    revalidatePath('/', 'layout');
     return Response.json({ ok: true, resumen: resultado.resumen });
   } catch (error) {
     console.error('Error al importar la copia de seguridad:', error);

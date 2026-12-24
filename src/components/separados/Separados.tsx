@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { registrarSeparado } from '@/app/separados/actions';
-import type { CategoriaProducto, ProductoCatalogo } from '@/lib/productos';
+import type { CategoriaProducto, CursorCatalogo, ProductoCatalogo } from '@/lib/productos';
 import { formatearCOP, formatearDiaMesBogota } from '@/lib/formato';
 import { METODOS_PAGO_UI, type MetodoPago } from '@/lib/pagos';
 import { calcularVencimientoSeparado } from '@/lib/separados';
@@ -22,6 +22,7 @@ import { useBorrador } from '@/components/venta/useBorrador';
 type Props = {
   categorias: CategoriaProducto[];
   productosIniciales: ProductoCatalogo[];
+  cursorInicial: CursorCatalogo | null;
   cajaAbierta: boolean;
 };
 
@@ -38,7 +39,7 @@ const BORRADOR_SEPARADO_INICIAL: BorradorSeparado = {
   abono: '',
 };
 
-export function Separados({ categorias, productosIniciales, cajaAbierta }: Props) {
+export function Separados({ categorias, productosIniciales, cursorInicial, cajaAbierta }: Props) {
   const [recarga, setRecarga] = useState(0);
   const [items, setItems] = useState<ItemCarrito[]>([]);
   const [cedula, setCedula] = useState('');
@@ -387,6 +388,7 @@ export function Separados({ categorias, productosIniciales, cajaAbierta }: Props
         <CatalogoProductos
           categorias={categorias}
           productosIniciales={productosIniciales}
+          cursorInicial={cursorInicial}
           habilitado={cajaAbierta}
           mensajeDeshabilitado="Abre la caja para separar"
           onAgregar={agregarProducto}

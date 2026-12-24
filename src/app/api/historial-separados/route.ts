@@ -59,7 +59,9 @@ export async function GET(request: Request) {
   }
 
   try {
-    await marcarSeparadosVencidos();
+    if (!cursor) {
+      await marcarSeparadosVencidos();
+    }
     const resultado = await obtenerSeparadosHistorial(filtro, cursor);
     return Response.json(resultado);
   } catch (error) {

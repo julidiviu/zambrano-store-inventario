@@ -16,12 +16,9 @@ import {
 } from '@/lib/formato';
 import { obtenerResumenCaja } from '@/lib/caja';
 import {
-  obtenerProductosVendidos30Dias,
-  obtenerResumenVentasHoy,
+  obtenerEstadisticasInicio,
   obtenerSeparadosPorVencer,
   obtenerStockBajo,
-  obtenerVentasPorHoraHoy,
-  obtenerVentasUltimos7Dias,
 } from '@/lib/inicio';
 import { ETIQUETA_ESTADO_STOCK, estadoStock } from '@/lib/inventario';
 
@@ -51,23 +48,14 @@ function textoDiasRestantes(dias: number) {
 export default async function InicioPage() {
   await connection();
 
-  const [
-    ventasHoy,
-    caja,
-    ventasHora,
-    ventasSemana,
-    stockBajo,
-    separadosPorVencer,
-    productosVendidos,
-  ] = await Promise.all([
-    obtenerResumenVentasHoy(),
+  const [caja, estadisticas, stockBajo, separadosPorVencer] = await Promise.all([
     obtenerResumenCaja(),
-    obtenerVentasPorHoraHoy(),
-    obtenerVentasUltimos7Dias(),
+    obtenerEstadisticasInicio(),
     obtenerStockBajo(),
     obtenerSeparadosPorVencer(),
-    obtenerProductosVendidos30Dias(),
   ]);
+  const { resumenHoy: ventasHoy, ventasPorHora: ventasHora, ventasSemana, productosVendidos } =
+    estadisticas;
 
   const ahora = new Date();
 

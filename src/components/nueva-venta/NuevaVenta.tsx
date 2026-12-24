@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { registrarVenta } from '@/app/nueva-venta/actions';
-import type { CategoriaProducto, ProductoCatalogo } from '@/lib/productos';
+import type { CategoriaProducto, CursorCatalogo, ProductoCatalogo } from '@/lib/productos';
 import { formatearCOP } from '@/lib/formato';
 import { METODOS_PAGO_UI, type MetodoPago } from '@/lib/pagos';
 import { Badge } from '@/components/ui/Badge';
@@ -21,6 +21,7 @@ import { useBorrador } from '@/components/venta/useBorrador';
 type Props = {
   categorias: CategoriaProducto[];
   productosIniciales: ProductoCatalogo[];
+  cursorInicial: CursorCatalogo | null;
   cajaAbierta: boolean;
 };
 
@@ -34,7 +35,7 @@ const BORRADOR_VENTA_INICIAL: BorradorVenta = {
   metodoPago: 'EFECTIVO',
 };
 
-export function NuevaVenta({ categorias, productosIniciales, cajaAbierta }: Props) {
+export function NuevaVenta({ categorias, productosIniciales, cursorInicial, cajaAbierta }: Props) {
   const [recarga, setRecarga] = useState(0);
   const [items, setItems] = useState<ItemCarrito[]>([]);
   const [cedula, setCedula] = useState('');
@@ -331,6 +332,7 @@ export function NuevaVenta({ categorias, productosIniciales, cajaAbierta }: Prop
         <CatalogoProductos
           categorias={categorias}
           productosIniciales={productosIniciales}
+          cursorInicial={cursorInicial}
           habilitado={cajaAbierta}
           mensajeDeshabilitado="Abre la caja para vender"
           onAgregar={agregarProducto}

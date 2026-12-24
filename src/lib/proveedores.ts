@@ -17,6 +17,13 @@ export const FILTROS_ESTADO_PROVEEDOR = [
 
 export type FiltroEstadoProveedor = (typeof FILTROS_ESTADO_PROVEEDOR)[number]['valor'];
 
+export type CursorProveedores = { nombre: string; id: number };
+
+export type PaginaProveedores = {
+  proveedores: ProveedorFila[];
+  siguienteCursor: CursorProveedores | null;
+};
+
 export function esFiltroEstadoProveedor(
   valor: string | undefined,
 ): valor is FiltroEstadoProveedor {

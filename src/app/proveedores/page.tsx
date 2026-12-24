@@ -7,7 +7,7 @@ import {
   esFiltroEstadoProveedor,
   type FiltroEstadoProveedor,
 } from '@/lib/proveedores';
-import { listarProveedoresTabla } from '@/lib/proveedores-datos';
+import { contarProveedores, listarProveedoresTabla } from '@/lib/proveedores-datos';
 
 export const metadata: Metadata = {
   title: 'Proveedores',
@@ -35,7 +35,12 @@ export default async function ProveedoresPage({
     ? estadoParam
     : 'ACTIVOS';
 
-  const filas = await listarProveedoresTabla({ texto, estado });
+  const filtro = { texto, estado };
+  const [pagina, total] = await Promise.all([
+    listarProveedoresTabla(filtro),
+    contarProveedores({ texto, estado }),
+  ]);
+  const filas = pagina.proveedores;
   const mensajeVacio = texto
     ? 'No hay proveedores que coincidan con la búsqueda.'
     : estado === 'INACTIVOS'
@@ -57,11 +62,17 @@ export default async function ProveedoresPage({
       <FiltrosProveedores textoInicial={texto} estado={estado} />
 
       <div className="mt-4">
-        <TablaProveedores filas={filas} mensajeVacio={mensajeVacio} />
+        <TablaProveedores
+          key={`proveedores:${texto}:${estado}`}
+          filtro={filtro}
+          filasIniciales={filas}
+          cursorInicial={pagina.siguienteCursor}
+          mensajeVacio={mensajeVacio}
+        />
       </div>
 
       <p className="mt-3 px-1 text-xs text-tinta-suave">
-        {filas.length} {filas.length === 1 ? 'proveedor' : 'proveedores'}
+        {total} {total === 1 ? 'proveedor' : 'proveedores'}
       </p>
     </div>
   );

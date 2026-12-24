@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "seed": "tsx src/db/seed.ts"
+    "seed": "tsx src/db/seed.ts",
+    "test": "node --import tsx --test tests/reglas.test.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",

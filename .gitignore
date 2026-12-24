@@ -23,6 +23,9 @@
 # uploads locales (persistidos por volumen en Docker)
 /public/uploads/
 
+# copia interna de respaldo
+/datos/
+
 # misc
 .DS_Store
 *.pem

@@ -22,7 +22,10 @@ export function PanelTopProductos({
   if (!hayVentas) {
     return (
       <div>
-        <EncabezadoPanel titulo="Top productos vendidos" detalle="Últimos 30 días" />
+        <EncabezadoPanel
+          titulo="Top productos vendidos"
+          detalle="Últimos 30 días · incluye separados pagados"
+        />
         <div className="mt-4">
           <EstadoVacio>
             Aún no hay ventas registradas en los últimos 30 días.
@@ -38,7 +41,7 @@ export function PanelTopProductos({
     <div>
       <EncabezadoPanel
         titulo={modo === 'top' ? 'Top productos vendidos' : 'Productos menos vendidos'}
-        detalle="Últimos 30 días"
+        detalle="Últimos 30 días · incluye separados pagados"
         accion={
           <button
             type="button"

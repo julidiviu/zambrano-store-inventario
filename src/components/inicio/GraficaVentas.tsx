@@ -27,8 +27,8 @@ export function GraficaVentas({
           </h2>
           <p className="mt-0.5 text-xs text-tinta-suave">
             {vista === 'hoy'
-              ? 'Monto vendido en cada hora del día'
-              : 'Total vendido en los últimos 7 días'}
+              ? 'Monto vendido en cada hora (incluye separados pagados)'
+              : 'Total vendido en los últimos 7 días (incluye separados pagados)'}
           </p>
         </div>
         <div
@@ -91,18 +91,24 @@ export function GraficaVentas({
                 title={`${punto.detalle}: ${formatearCOP(punto.valor)}`}
                 aria-hidden="true"
               >
-                <span className="h-4 whitespace-nowrap text-[10px] font-medium tabular-nums text-tinta-suave sm:text-[11px]">
-                  {punto.valor > 0 ? formatearCompacto(punto.valor) : ''}
-                </span>
-                <div className="flex h-44 w-full items-end justify-center">
-                  {punto.valor > 0 ? (
-                    <div
-                      className={`w-4 rounded-t-md sm:w-8 ${
-                        esMaximo ? 'bg-acento' : 'bg-marca'
-                      }`}
-                      style={{ height: `${Math.max(porcentaje, 4)}%` }}
-                    />
-                  ) : null}
+                <div className="relative h-44 w-full">
+                  <div className="absolute inset-x-0 bottom-0 top-5 flex items-end justify-center">
+                    {punto.valor > 0 ? (
+                      <div
+                        className="relative flex w-full justify-center"
+                        style={{ height: `${Math.max(porcentaje, 4)}%` }}
+                      >
+                        <span className="absolute bottom-full left-1/2 mb-1 -translate-x-1/2 whitespace-nowrap text-[10px] font-medium leading-none tabular-nums text-tinta-suave sm:text-[11px]">
+                          {formatearCompacto(punto.valor)}
+                        </span>
+                        <div
+                          className={`h-full w-4 rounded-t-md sm:w-8 ${
+                            esMaximo ? 'bg-acento' : 'bg-marca'
+                          }`}
+                        />
+                      </div>
+                    ) : null}
+                  </div>
                 </div>
                 <span className="whitespace-nowrap text-[10px] text-tinta-suave sm:text-[11px]">
                   {punto.etiqueta}

@@ -167,7 +167,9 @@ const GRUPOS: { titulo: string; items: ItemMenu[] }[] = [
   },
   {
     titulo: 'Sistema',
-    items: [{ nombre: 'Respaldos', icono: ICONOS.respaldos, modulo: 'respaldos' }],
+    items: [
+      { nombre: 'Respaldos', icono: ICONOS.respaldos, modulo: 'respaldos', href: '/respaldos' },
+    ],
   },
 ];
 

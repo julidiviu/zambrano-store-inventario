@@ -4,6 +4,7 @@ import { connection } from 'next/server';
 import { Badge } from '@/components/ui/Badge';
 import { Card, EncabezadoPanel } from '@/components/ui/Card';
 import { EstadoVacio } from '@/components/ui/EstadoVacio';
+import { BotonActualizarInicio } from '@/components/inicio/BotonActualizarInicio';
 import { GraficaVentas } from '@/components/inicio/GraficaVentas';
 import { PanelTopProductos } from '@/components/inicio/PanelTopProductos';
 import {
@@ -94,18 +95,7 @@ export default async function InicioPage() {
               Caja cerrada
             </span>
           )}
-          <button
-            type="button"
-            disabled
-            title="Disponible próximamente"
-            className="inline-flex cursor-not-allowed items-center gap-2 rounded-xl border border-borde bg-superficie px-3.5 py-2 text-sm font-medium text-tinta/60"
-          >
-            <Icono>
-              <path d="M20 11a8 8 0 1 0-2.3 5.7" />
-              <path d="M20 4v7h-7" />
-            </Icono>
-            Actualizar
-          </button>
+          <BotonActualizarInicio />
           <Link
             href="/nueva-venta"
             className="inline-flex items-center gap-2 rounded-xl bg-marca-solida px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-marca-oscura"
@@ -128,6 +118,9 @@ export default async function InicioPage() {
                 : `${ventasHoy.transacciones} ${
                     ventasHoy.transacciones === 1 ? 'transacción' : 'transacciones'
                   } · ticket promedio ${formatearCOP(ventasHoy.ticketPromedio)}`}
+            </p>
+            <p className="mt-1 text-[11px] text-tinta-suave">
+              Incluye separados pagados hoy.
             </p>
           </Card>
 

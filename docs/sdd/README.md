@@ -16,8 +16,8 @@ El objetivo es que una regla o un comportamiento no quede únicamente dentro del
 | [proveedores.md](./proveedores.md) | Proveedores: directorio y baja lógica | Implementado |
 | [clientes.md](./clientes.md) | Clientes: consulta, búsqueda y edición | Implementado |
 | [historial-ventas.md](./historial-ventas.md) | Historial de ventas: consulta, filtros y detalle | Implementado |
-
-Los módulos pendientes (Historial de separados y Respaldos) se documentarán aquí cuando se implementen.
+| [historial-separados.md](./historial-separados.md) | Historial de separados: abonos, saldos, vencimientos y anulación | Implementado |
+| [respaldos.md](./respaldos.md) | Respaldos: copia, importación y eliminación total de datos | Implementado |
 
 ## Cómo leer los documentos
 

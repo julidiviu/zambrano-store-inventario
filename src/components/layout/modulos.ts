@@ -24,6 +24,7 @@ const RUTAS_IMPLEMENTADAS: [string, ModuloId][] = [
   ['/clientes', 'clientes'],
   ['/historial-ventas', 'historial-ventas'],
   ['/historial-separados', 'historial-separados'],
+  ['/respaldos', 'respaldos'],
 ];
 
 export function moduloDeRuta(pathname: string): ModuloId | undefined {

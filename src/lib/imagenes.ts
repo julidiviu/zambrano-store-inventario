@@ -5,7 +5,7 @@ import path from 'path';
 export const PREFIJO_FOTOS_PRODUCTOS = '/uploads/productos/';
 export const MAX_BYTES_FOTO = 3 * 1024 * 1024;
 
-const CARPETA_FOTOS = path.join(process.cwd(), 'public', 'uploads', 'productos');
+export const CARPETA_FOTOS = path.join(process.cwd(), 'public', 'uploads', 'productos');
 
 const EXTENSIONES: Record<string, string> = {
   'image/jpeg': 'jpg',

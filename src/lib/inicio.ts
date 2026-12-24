@@ -1,6 +1,6 @@
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { db } from '@/db';
-import { categoriasProducto, productos, ventas } from '@/db/schema';
+import { categoriasProducto, productos } from '@/db/schema';
 import { etiquetaDiaSemana } from './formato';
 
 export type PuntoGrafica = {
@@ -54,17 +54,39 @@ export type ResumenProductosVendidos = {
   menos: ProductoVendido[];
 };
 
-export async function obtenerResumenVentasHoy(): Promise<ResumenVentasHoy> {
-  const [fila] = await db
-    .select({
-      total: sql<number>`coalesce(sum(${ventas.total}), 0)::int`,
-      transacciones: sql<number>`count(*)::int`,
-    })
-    .from(ventas)
-    .where(
-      sql`(${ventas.fecha} AT TIME ZONE 'America/Bogota')::date = (now() AT TIME ZONE 'America/Bogota')::date`,
-    );
+// Un separado PAGADO cuenta como una venta por su total completo en la fecha/hora de su último abono.
+const CTE_SEPARADOS_PAGADOS = sql`
+  separados_pagados AS (
+    SELECT s.id,
+           s.total,
+           MAX(a.fecha) AS fecha_pago
+    FROM separados s
+    JOIN abonos_separado a ON a.separado_id = s.id
+    WHERE s.estado = 'PAGADO'
+    GROUP BY s.id, s.total
+  )
+`;
 
+const CTE_VENTAS_EFECTIVAS = sql`
+  ${CTE_SEPARADOS_PAGADOS},
+  ventas_efectivas AS (
+    SELECT v.fecha, v.total
+    FROM ventas v
+    UNION ALL
+    SELECT sp.fecha_pago AS fecha, sp.total
+    FROM separados_pagados sp
+  )
+`;
+
+export async function obtenerResumenVentasHoy(): Promise<ResumenVentasHoy> {
+  const filas = await db.execute<{ total: number; transacciones: number }>(sql`
+    WITH ${CTE_VENTAS_EFECTIVAS}
+    SELECT COALESCE(SUM(ve.total), 0)::int AS total,
+           COUNT(*)::int AS transacciones
+    FROM ventas_efectivas ve
+    WHERE (ve.fecha AT TIME ZONE 'America/Bogota')::date = (now() AT TIME ZONE 'America/Bogota')::date
+  `);
+  const fila = filas[0];
   const total = Number(fila?.total ?? 0);
   const transacciones = Number(fila?.transacciones ?? 0);
 
@@ -76,19 +98,15 @@ export async function obtenerResumenVentasHoy(): Promise<ResumenVentasHoy> {
 }
 
 export async function obtenerVentasPorHoraHoy(): Promise<SerieVentas> {
-  const horaExpr = sql<number>`extract(hour from (${ventas.fecha} AT TIME ZONE 'America/Bogota'))::int`;
-
-  const filas = await db
-    .select({
-      hora: horaExpr,
-      total: sql<number>`coalesce(sum(${ventas.total}), 0)::int`,
-    })
-    .from(ventas)
-    .where(
-      sql`(${ventas.fecha} AT TIME ZONE 'America/Bogota')::date = (now() AT TIME ZONE 'America/Bogota')::date`,
-    )
-    .groupBy(horaExpr)
-    .orderBy(horaExpr);
+  const filas = await db.execute<{ hora: number; total: number }>(sql`
+    WITH ${CTE_VENTAS_EFECTIVAS}
+    SELECT EXTRACT(HOUR FROM (ve.fecha AT TIME ZONE 'America/Bogota'))::int AS hora,
+           COALESCE(SUM(ve.total), 0)::int AS total
+    FROM ventas_efectivas ve
+    WHERE (ve.fecha AT TIME ZONE 'America/Bogota')::date = (now() AT TIME ZONE 'America/Bogota')::date
+    GROUP BY 1
+    ORDER BY 1
+  `);
 
   const totalesPorHora = new Map(filas.map((f) => [Number(f.hora), Number(f.total)]));
   const horasConDatos = [...totalesPorHora.keys()];
@@ -109,7 +127,8 @@ export async function obtenerVentasPorHoraHoy(): Promise<SerieVentas> {
 
 export async function obtenerVentasUltimos7Dias(): Promise<SerieVentas> {
   const filas = await db.execute<{ dia: string; total: number }>(sql`
-    WITH dias AS (
+    WITH ${CTE_VENTAS_EFECTIVAS},
+    dias AS (
       SELECT generate_series(
         (now() AT TIME ZONE 'America/Bogota')::date - 6,
         (now() AT TIME ZONE 'America/Bogota')::date,
@@ -117,10 +136,10 @@ export async function obtenerVentasUltimos7Dias(): Promise<SerieVentas> {
       )::date AS dia
     )
     SELECT TO_CHAR(d.dia, 'YYYY-MM-DD') AS dia,
-           COALESCE(SUM(v.total), 0)::int AS total
+           COALESCE(SUM(ve.total), 0)::int AS total
     FROM dias d
-    LEFT JOIN ventas v
-      ON (v.fecha AT TIME ZONE 'America/Bogota')::date = d.dia
+    LEFT JOIN ventas_efectivas ve
+      ON (ve.fecha AT TIME ZONE 'America/Bogota')::date = d.dia
     GROUP BY d.dia
     ORDER BY d.dia
   `);
@@ -194,15 +213,26 @@ export async function obtenerSeparadosPorVencer(): Promise<SeparadoPorVencer[]> 
 
 export async function obtenerProductosVendidos30Dias(): Promise<ResumenProductosVendidos> {
   const filas = await db.execute<ProductoVendido>(sql`
-    WITH ventas_30d AS (
-      SELECT dv.producto_id,
-             SUM(dv.cantidad)::int AS unidades,
-             SUM(dv.subtotal)::int AS ingresos
+    WITH ${CTE_SEPARADOS_PAGADOS},
+    movimientos_30d AS (
+      SELECT dv.producto_id, dv.cantidad, dv.subtotal
       FROM detalle_ventas dv
       JOIN ventas v ON v.id = dv.venta_id
       WHERE (v.fecha AT TIME ZONE 'America/Bogota')
             >= (now() AT TIME ZONE 'America/Bogota') - interval '30 days'
-      GROUP BY dv.producto_id
+      UNION ALL
+      SELECT ds.producto_id, ds.cantidad, ds.subtotal
+      FROM separados_pagados sp
+      JOIN detalle_separados ds ON ds.separado_id = sp.id
+      WHERE (sp.fecha_pago AT TIME ZONE 'America/Bogota')
+            >= (now() AT TIME ZONE 'America/Bogota') - interval '30 days'
+    ),
+    ventas_30d AS (
+      SELECT m.producto_id,
+             SUM(m.cantidad)::int AS unidades,
+             SUM(m.subtotal)::int AS ingresos
+      FROM movimientos_30d m
+      GROUP BY m.producto_id
     )
     SELECT p.id,
            p.codigo,

@@ -352,7 +352,7 @@ No se comparte el formulario de cliente ni el popup: las reglas de cliente son d
 - No hay idempotencia de servidor (RN-S11): aplicar el mismo `shortcut:` de Nueva venta.
 - No hay tirilla ni pantalla de recibo; el aviso de separado registrado es la confirmación visible.
 - El catálogo en una pestaña desatendida puede mostrar stock desactualizado hasta refrescar; el servidor siempre valida el stock real al confirmar.
-- Los abonos #2 y #3, la anulación, el listado y la transición perezosa a `VENCIDO` quedan para **Historial de separados**.
+- Los abonos #2 y #3, la anulación, el listado y la transición perezosa a `VENCIDO` se implementan en [Historial de separados](./historial-separados.md).
 - Un separado nunca nace `PAGADO`: si el cliente paga todo, se registra como venta en **Nueva venta**.
 - La fecha de vencimiento mostrada antes de confirmar usa la fecha/hora del navegador; la fecha definitiva es la calculada y guardada por el servidor.
 - El borrador puede conservar un snapshot de precio/stock desactualizado hasta confirmar; el servidor siempre recalcula y valida (RN-S14).

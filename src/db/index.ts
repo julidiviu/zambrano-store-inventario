@@ -10,7 +10,8 @@ if (!connectionString) {
 
 const globalParaDb = globalThis as unknown as { clientePostgres?: ReturnType<typeof postgres> };
 
-export const clientePostgres = globalParaDb.clientePostgres ?? postgres(connectionString);
+export const clientePostgres =
+  globalParaDb.clientePostgres ?? postgres(connectionString, { connect_timeout: 5 });
 
 if (process.env.NODE_ENV !== 'production') {
   globalParaDb.clientePostgres = clientePostgres;

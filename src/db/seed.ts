@@ -1,15 +1,6 @@
 import { loadEnvFile } from 'node:process';
+import { CATEGORIAS_BASE as CATEGORIAS } from './categorias-base';
 import { categoriasProducto, clientes, productos, proveedores } from './schema';
-
-const CATEGORIAS = [
-  'Correas',
-  'Billeteras y bolsos',
-  'Chaquetas',
-  'Busos',
-  'Camibusos',
-  'Camisetas',
-  'Perfumes',
-] as const;
 
 type Categoria = (typeof CATEGORIAS)[number];
 

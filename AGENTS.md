@@ -58,10 +58,11 @@ Sistema punto de venta (POS) y gestión de inventario, caja, gastos y separados 
   5. Un separado en estado `VENCIDO` aún puede recibir abonos parciales o liquidación total si el cliente se presenta, respetando el límite de 3 pagos y con caja abierta.
   6. El stock de los productos apartados **únicamente** regresa al inventario cuando el usuario ejecuta explícitamente la acción de **Anular separado** (estado `ANULADO`). Solo se permite anular desde `PENDIENTE` o `VENCIDO` con caja abierta (un separado `PAGADO` o `ANULADO` no se puede anular); los abonos previos quedan en el historial. Anular no reembolsa dinero automáticamente ni crea gastos: si el usuario decide devolverlo, lo registra manualmente como un gasto (categoría `Devoluciones`).
 
-## Despliegue local (pendiente de dockerizar)
-- Al terminar el dockerizado, el compose debe dejar iniciados automáticamente la app y PostgreSQL al encender el PC (reinicio automático) y ejecutar la **versión compilada** (`next build` + `next start`, nunca `next dev`).
-- La plataforma debe quedar accesible desde la red local para PC y celular. El sistema no maneja usuarios ni roles: no agregar login.
-- El README con la explicación de despliegue local se escribirá cuando se complete el dockerizado; hasta entonces se mantiene pendiente.
+## Despliegue local (Docker)
+- `docker-compose.yml` deja iniciados automáticamente `postgres` y `app` al encender el PC (Docker Desktop al iniciar sesión + `restart: unless-stopped`) y ejecuta la **versión compilada** (`next build` + `next start`, nunca `next dev`). `migrador` es de un solo uso: aplica `drizzle-kit migrate` y crea las 7 categorías base solo si `categorias_producto` está vacía.
+- La app se publica en `0.0.0.0:${APP_PORT:-3000}` para PC y celular en la red local; PostgreSQL solo escucha en `127.0.0.1:${POSTGRES_PORT:-5432}`. El sistema no maneja usuarios ni roles: no agregar login.
+- Volúmenes nombrados fijos: `zambrano-store-inventario_postgres_data` (BD), `zambrano-store-uploads` (`/app/public/uploads`) y `zambrano-store-respaldos` (`/app/datos/respaldos`). Nunca usar `docker compose down -v` en producción.
+- El `README.md` documenta instalación, `.env`, autoarranque, acceso por red local/firewall, actualización (`docker compose up -d --build`) y respaldos.
 
 ## Forma de trabajar
 - Usar **modo Plan** antes de implementar cambios estructurales, migraciones de base de datos o lógica transaccional.

@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "seed": "tsx src/db/seed.ts",
+    "seed:categorias": "tsx src/db/seed-categorias.ts",
     "test": "node --import tsx --test tests/reglas.test.ts"
   },
   "dependencies": {

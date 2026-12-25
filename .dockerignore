@@ -1,0 +1,13 @@
+.git
+.gitignore
+.next
+node_modules
+npm-debug.log*
+.env
+.env.*
+datos
+public/uploads
+docs
+tests
+README.md
+*.tsbuildinfo

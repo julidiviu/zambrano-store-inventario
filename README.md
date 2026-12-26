@@ -150,6 +150,7 @@ Notas de desarrollo con Docker: `docker compose up -d postgres` levanta solo la 
 | Problema | Causa / solución |
 |---|---|
 | `docker compose up` falla pidiendo `POSTGRES_PASSWORD` | Falta crear `.env` desde `.env.example` y definir la contraseña. |
+| El build falla con `/app/public: not found` | El proyecto descargado es una versión anterior sin la carpeta `public`; usa la versión actual del repositorio o crea una carpeta vacía `public` en la carpeta del proyecto y reintenta `docker compose up -d --build`. |
 | El puerto 3000 está ocupado | Cambia `APP_PORT=3001` (u otro) en `.env` y ejecuta `docker compose up -d`. |
 | La app no arranca y `migrador` falla | Revisa `docker compose logs migrador`; la app espera a que el migrador termine bien. |
 | `password authentication failed` tras cambiar `.env` | La clave de PostgreSQL solo se aplica al crear el volumen; restaura la clave anterior o restaura un respaldo en un volumen nuevo. |

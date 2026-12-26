@@ -53,6 +53,7 @@ Memoria del proyecto entre sesiones. Máximo ~50 líneas: resume o elimina lo qu
 - Hay pruebas unitarias versionadas de reglas críticas con `npm test` (`node:test` + `tsx`, `tests/reglas.test.ts`); la verificación E2E sigue siendo manual con scripts temporales de Chrome headless y solo se ha probado en Chrome.
 - Rutas de `fs` con variables dinámicas hacen que Turbopack trace todo el proyecto (imagen gigante): en `respaldos-datos.ts` las llamadas usan `path.join(/* turbopackIgnore: true */ ...)` y los directorios se pueden sobrescribir con `RESPALDOS_DIR`/`RESPALDOS_FOTOS_DIR` solo para pruebas aisladas.
 - El selector nativo de archivos (`showSaveFilePicker`) solo existe en Chrome/Edge con `localhost` o HTTPS; siempre dejar el fallback de descarga.
+- Git no versiona carpetas vacías: `public/` no viajaba en el ZIP de GitHub y el `COPY /app/public` del Dockerfile fallaba en equipos nuevos; se corrigió con `public/.gitkeep` versionado y `mkdir -p public` antes de `next build` en el `builder`.
 - Drizzle envuelve el fallo real (`ECONNREFUSED`, `AggregateError`, etc.) en `DrizzleQueryError.cause`; no leer solo `error.code`. En producción Next 16 oculta el mensaje del error de servidor al cliente: para saber si es la BD usar `/api/estado-base-datos`.
 - No separar helpers puros de módulos que importan `db` en el mismo archivo: los componentes cliente que los importan arrastran `postgres` al bundle (por eso `inventario.ts` es puro e `inventario-datos.ts` tiene la consulta).
 

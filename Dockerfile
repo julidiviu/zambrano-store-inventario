@@ -20,7 +20,7 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 # Solo evita que falte la variable al cargar módulos durante el build; no se conecta a la base.
 ENV DATABASE_URL=postgresql://pos:pos@localhost:5432/zambrano_store
-RUN npm run build
+RUN mkdir -p public && npm run build
 
 FROM base AS prod-deps
 COPY package.json package-lock.json ./
